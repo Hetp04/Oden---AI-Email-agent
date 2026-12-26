@@ -5,12 +5,13 @@ export async function createWindow(
   developmentUrl?: string,
 ): Promise<BrowserWindow> {
   const window = new BrowserWindow({
-    width: 1080,
-    height: 740,
-    minWidth: 720,
-    minHeight: 520,
+    width: 1440,
+    height: 900,
+    minWidth: 800,
+    minHeight: 600,
     show: false,
     title: 'Loop',
+    titleBarStyle: 'hiddenInset',
     backgroundColor: '#ffffff',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),

@@ -11,9 +11,8 @@ test('desktop starts with an isolated renderer and blocks unsafe capabilities', 
   try {
     const page = await app.firstWindow()
     await expect(
-      page.getByRole('heading', { name: 'A home for your follow-through.' }),
+      page.getByRole('heading', { name: 'Welcome to Loop' }),
     ).toBeVisible()
-    await expect(page.getByText('Desktop foundation is ready.')).toBeVisible()
     expect(
       await page.evaluate(() => ({
         require: typeof Reflect.get(window, 'require'),

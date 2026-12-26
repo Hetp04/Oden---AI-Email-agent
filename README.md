@@ -29,9 +29,10 @@ the menu bar/background option belongs to Phase 7.
 
 ## Current scope
 
-Phase 0 supplies the desktop foundation and an honest initial screen. There is no
-Gmail connection, AI request, email send, database, or demo board yet. Those enter
-in their specified phases. Packaging/signing and native SQLite verification are
+Phases 0–1 supply the secure desktop foundation and an interactive demo workspace.
+Try demo mode, then create/edit/move/snooze/complete/archive cards, review suggestions,
+write drafts and undo local actions. Demo data is session-only. Gmail, AI, sending
+and persistent storage enter in later phases. Packaging/signing and native SQLite verification are
 later milestones; a production bundle is not a signed distributable.
 
 ## Boundaries

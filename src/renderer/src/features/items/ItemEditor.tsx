@@ -1,0 +1,121 @@
+import { useState, type FormEvent } from 'react'
+import type { Item, Owner } from '../../../../shared/items'
+import { Modal } from '../../components/Modal'
+import { useDemo } from '../../demo/store'
+
+export function localInput(iso: string | null): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+    .toISOString()
+    .slice(0, 16)
+}
+
+export function ItemEditor({
+  item,
+  onClose,
+}: {
+  item?: Item
+  onClose: () => void
+}) {
+  const save = useDemo((state) => state.save)
+  const [title, setTitle] = useState(item?.title ?? '')
+  const [person, setPerson] = useState(item?.person ?? '')
+  const [owner, setOwner] = useState<Owner>(item?.owner ?? 'me')
+  const [due, setDue] = useState(localInput(item?.dueAt ?? null))
+  const [followUp, setFollowUp] = useState(localInput(item?.followUpAt ?? null))
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!title.trim()) return
+    save(
+      {
+        id: item?.id ?? crypto.randomUUID(),
+        title: title.trim(),
+        person: person.trim(),
+        owner,
+        state: item?.state ?? 'open',
+        dueAt: due ? new Date(due).toISOString() : null,
+        followUpAt:
+          owner === 'them' && followUp
+            ? new Date(followUp).toISOString()
+            : null,
+        snoozedUntil: item?.snoozedUntil ?? null,
+        threadId: item?.threadId ?? null,
+        evidence: item?.evidence ?? null,
+        version: item?.version ?? 1,
+      },
+      item ? 'Card edited' : 'Card created',
+    )
+    onClose()
+  }
+  return (
+    <Modal title={item ? 'Edit card' : 'New card'} onClose={onClose}>
+      <form onSubmit={submit} className="form-stack">
+        <label>
+          Deliverable
+          <input
+            autoFocus
+            required
+            maxLength={240}
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="What needs to happen?"
+          />
+        </label>
+        <div className="form-row">
+          <label>
+            Owner
+            <select
+              value={owner}
+              onChange={(event) =>
+                setOwner(event.target.value === 'them' ? 'them' : 'me')
+              }
+            >
+              <option value="me">Me</option>
+              <option value="them">Someone else</option>
+            </select>
+          </label>
+          <label>
+            Person
+            <input
+              maxLength={120}
+              value={person}
+              onChange={(event) => setPerson(event.target.value)}
+              placeholder="Name"
+            />
+          </label>
+        </div>
+        <label>
+          Promised deadline <span className="muted">(optional)</span>
+          <input
+            type="datetime-local"
+            value={due}
+            onChange={(event) => setDue(event.target.value)}
+          />
+        </label>
+        {owner === 'them' && (
+          <label>
+            Follow-up time
+            <input
+              type="datetime-local"
+              required
+              value={followUp}
+              onChange={(event) => setFollowUp(event.target.value)}
+            />
+            <span className="field-hint">
+              Choose when to check back. This is separate from the deadline.
+            </span>
+          </label>
+        )}
+        <footer className="dialog-actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="primary" type="submit">
+            Save card
+          </button>
+        </footer>
+      </form>
+    </Modal>
+  )
+}
