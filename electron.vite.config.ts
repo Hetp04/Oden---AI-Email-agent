@@ -4,7 +4,12 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   main: {},
-  preload: { build: { rollupOptions: { output: { format: 'cjs' } } } },
+  preload: {
+    build: {
+      externalizeDeps: false,
+      rollupOptions: { output: { format: 'cjs' } },
+    },
+  },
   renderer: {
     plugins: [react(), tailwindcss()],
     server: {

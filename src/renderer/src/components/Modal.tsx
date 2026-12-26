@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { useDemo } from '../demo/store'
 import { X } from 'lucide-react'
 
 export function Modal({
@@ -10,6 +11,7 @@ export function Modal({
   onClose: () => void
   children: ReactNode
 }) {
+  const error = useDemo((state) => state.error)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current
@@ -21,7 +23,10 @@ export function Modal({
       ref={dialog}
       className="modal"
       aria-label={title}
-      onCancel={onClose}
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
     >
       <header className="modal-header">
         <h2>{title}</h2>
@@ -33,6 +38,11 @@ export function Modal({
           <X size={18} />
         </button>
       </header>
+      {error && (
+        <p role="alert" className="error-text" style={{ padding: 24 }}>
+          {error}
+        </p>
+      )}
       {children}
     </dialog>
   )

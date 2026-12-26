@@ -65,11 +65,17 @@ type Dialog =
   | { kind: 'move'; id: string; column: Column }
 
 export function App() {
+  const ready = useDemo((state) => state.ready)
+  const error = useDemo((state) => state.error)
+  const load = useDemo((state) => state.load)
+  useEffect(() => {
+    void load()
+  }, [load])
   const started = useDemo((state) => state.started)
   const start = useDemo((state) => state.start)
   const items = useDemo((state) => state.items)
   const suggestions = useDemo((state) => state.suggestions)
-  const canUndo = useDemo((state) => state.history.length > 0)
+  const canUndo = useDemo((state) => state.canUndo)
   const undo = useDemo((state) => state.undo)
   const scenario = useDemo((state) => state.scenario)
   const setScenario = useDemo((state) => state.setScenario)
@@ -92,6 +98,12 @@ export function App() {
     (suggestion) => suggestion.status === 'pending',
   ).length
 
+  if (!ready)
+    return (
+      <main className="state-panel" role="status">
+        Opening local workspace…
+      </main>
+    )
   if (!started)
     return (
       <main className="onboarding">
@@ -110,13 +122,18 @@ export function App() {
               Anthropic. Every send will need your review and confirmation.
             </p>
           </div>
-          <button className="primary" onClick={start}>
+          {error && (
+            <p role="alert" className="error-text">
+              {error}
+            </p>
+          )}
+          <button className="primary" onClick={() => void start()}>
             Try the demo <ArrowRight size={16} />
           </button>
           <button disabled>Connect Gmail · coming in Phase 3</button>
           <p className="text-small muted">
             Synthetic conversations. No account or API key needed. Demo edits
-            reset when the app closes.
+            are saved on this Mac.
           </p>
           {window.loop?.platform !== 'desktop' && (
             <p role="alert">
@@ -195,7 +212,7 @@ export function App() {
           </div>
         </header>
         <div className="demo-banner">
-          Demo mode · Sample conversations and session-only edits.
+          Demo mode · Sample conversations stored separately on this Mac.
         </div>
         {scenario === 'offline' && (
           <div className="status-banner" role="status">
@@ -207,6 +224,11 @@ export function App() {
           </div>
         )}
         <div className="page-content">
+          {error && (
+            <p role="alert" className="error-text">
+              {error}
+            </p>
+          )}
           {screen === 'Settings' ||
           screen === 'Connections' ||
           screen === 'Automations' ? (

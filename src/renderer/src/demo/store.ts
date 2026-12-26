@@ -1,117 +1,118 @@
 import { create } from 'zustand'
-import type { Item } from '../../../shared/items'
-import { createDemo, type DemoThread, type Suggestion } from './fixtures'
+import type { Item, Column } from '../../../shared/items'
+import {
+  errorMessages,
+  type Result,
+  type Workspace,
+  type WorkspaceChange,
+} from '../../../shared/workspace'
 
-export interface Activity {
-  id: string
-  itemId: string
-  text: string
-  at: string
-}
-interface Snapshot {
-  items: Item[]
-  suggestions: Suggestion[]
-  activity: Activity[]
-}
-interface DemoState extends Snapshot {
-  threads: DemoThread[]
-  drafts: Record<string, string>
-  history: Snapshot[]
-  started: boolean
+interface WorkspaceState extends Workspace {
+  ready: boolean
+  error: string | null
+  saving: boolean
   scenario: 'ready' | 'loading' | 'error' | 'offline'
-  start: () => void
-  save: (item: Item, description: string) => void
-  review: (id: string, title: string | null) => void
-  undo: () => void
-  track: (id: string) => void
-  saveDraft: (id: string, body: string) => void
-  setScenario: (scenario: DemoState['scenario']) => void
+  load: () => Promise<void>
+  start: () => Promise<boolean>
+  save: (item: Item, description?: string) => Promise<boolean>
+  move: (item: Item, column: Column, followUpAt?: string) => Promise<boolean>
+  review: (id: string, title: string | null) => Promise<boolean>
+  undo: () => Promise<boolean>
+  track: (id: string) => Promise<boolean>
+  saveDraft: (id: string, body: string) => Promise<boolean>
+  setScenario: (scenario: WorkspaceState['scenario']) => void
 }
-
-function checkpoint(state: DemoState): Snapshot[] {
-  return [
-    ...state.history.slice(-19),
-    {
-      items: state.items,
-      suggestions: state.suggestions,
-      activity: state.activity,
-    },
-  ]
+function merge<T extends { id: string }>(old: T[], changes: T[] = []): T[] {
+  const byId = new Map(old.map((entry) => [entry.id, entry]))
+  for (const change of changes) byId.set(change.id, change)
+  return [...byId.values()]
 }
-
-function event(itemId: string, text: string): Activity {
-  return { id: crypto.randomUUID(), itemId, text, at: new Date().toISOString() }
-}
-
-// Deliberately ephemeral: Phase 2 replaces this fixture store with SQLite-backed commands.
-export const useDemo = create<DemoState>((set) => ({
-  ...createDemo(new Date()),
-  activity: [],
-  drafts: {},
-  history: [],
-  started: false,
-  scenario: 'ready',
-  start: () =>
-    set({
-      ...createDemo(new Date()),
-      activity: [],
-      drafts: {},
-      history: [],
-      started: true,
-      scenario: 'ready',
-    }),
-  save: (item, description) =>
-    set((state) => ({
-      history: checkpoint(state),
-      items: state.items.some((current) => current.id === item.id)
-        ? state.items.map((current) =>
-            current.id === item.id
-              ? { ...item, version: current.version + 1 }
-              : current,
-          )
-        : [...state.items, item],
-      activity: [...state.activity, event(item.id, description)],
-    })),
-  review: (id, title) =>
-    set((state) => {
-      const suggestion = state.suggestions.find(
-        (entry) => entry.id === id && entry.status === 'pending',
-      )
-      if (!suggestion) return state
-      return {
-        history: checkpoint(state),
-        suggestions: state.suggestions.map((entry) =>
-          entry.id === id
-            ? { ...entry, status: title === null ? 'rejected' : 'approved' }
-            : entry,
-        ),
-        items:
-          title === null
-            ? state.items
-            : [...state.items, { ...suggestion.item, title }],
-        activity: [
-          ...state.activity,
-          event(
-            suggestion.item.id,
-            title === null ? 'Suggestion rejected' : 'Suggestion approved',
-          ),
-        ],
+export const useDemo = create<WorkspaceState>((set, get) => {
+  async function command(
+    action: () => Promise<Result<WorkspaceChange>>,
+  ): Promise<boolean> {
+    set({ saving: true, error: null })
+    try {
+      const result = await action()
+      if (!result.ok) {
+        set({ error: errorMessages[result.code] })
+        return false
       }
-    }),
-  undo: () =>
-    set((state) => {
-      const previous = state.history.at(-1)
-      return previous
-        ? { ...previous, history: state.history.slice(0, -1) }
-        : state
-    }),
-  track: (id) =>
-    set((state) => ({
-      threads: state.threads.map((thread) =>
-        thread.id === id ? { ...thread, tracked: !thread.tracked } : thread,
+      const change = result.value
+      set((state) =>
+        change.replace
+          ? {
+              items: change.items ?? [],
+              threads: change.threads ?? [],
+              suggestions: change.suggestions ?? [],
+              activity: change.activity ?? [],
+              drafts: change.drafts ?? {},
+              started: change.started ?? false,
+              canUndo: change.canUndo ?? false,
+            }
+          : {
+              items: merge(state.items, change.items).filter(
+                (item) => !change.removedItemIds?.includes(item.id),
+              ),
+              threads: merge(state.threads, change.threads),
+              suggestions: merge(state.suggestions, change.suggestions),
+              activity: merge(state.activity, change.activity),
+              drafts: { ...state.drafts, ...change.drafts },
+              canUndo: change.canUndo ?? state.canUndo,
+              started: change.started ?? state.started,
+            },
+      )
+      return true
+    } catch {
+      set({
+        error:
+          'Loop could not communicate with local storage. Please try again.',
+      })
+      return false
+    } finally {
+      set({ saving: false })
+    }
+  }
+  return {
+    items: [],
+    threads: [],
+    suggestions: [],
+    activity: [],
+    drafts: {},
+    started: false,
+    canUndo: false,
+    ready: false,
+    error: null,
+    saving: false,
+    scenario: 'ready',
+    load: async () => {
+      try {
+        const result = await window.loop.workspace.get()
+        if (result.ok) set({ ...result.value, ready: true })
+        else set({ ready: true, error: errorMessages[result.code] })
+      } catch {
+        set({ ready: true, error: 'Local storage could not be opened.' })
+      }
+    },
+    start: () => command(() => window.loop.workspace.startDemo()),
+    save: (item) => command(() => window.loop.workspace.saveItem(item)),
+    move: (item, column, followUpAt) =>
+      command(() =>
+        window.loop.workspace.moveItem(
+          item.id,
+          item.version,
+          column,
+          followUpAt,
+        ),
       ),
-    })),
-  saveDraft: (id, body) =>
-    set((state) => ({ drafts: { ...state.drafts, [id]: body } })),
-  setScenario: (scenario) => set({ scenario }),
-}))
+    review: (id, title) =>
+      command(() => window.loop.workspace.review(id, title)),
+    undo: () => command(() => window.loop.workspace.undo()),
+    track: (id) => command(() => window.loop.workspace.track(id)),
+    saveDraft: (id, body) =>
+      command(() => window.loop.workspace.saveDraft(id, body)),
+    setScenario: (scenario) => {
+      if (get().scenario !== scenario) set({ scenario })
+    },
+  }
+})

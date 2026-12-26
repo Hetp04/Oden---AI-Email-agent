@@ -1,23 +1,9 @@
-import type { Item } from '../../../shared/items'
-
-export interface DemoThread {
-  id: string
-  subject: string
-  person: string
-  email: string
-  tracked: boolean
-  messages: { id: string; sender: string; body: string; sentAt: string }[]
-}
-
-export interface Suggestion {
-  id: string
-  item: Item
-  status: 'pending' | 'approved' | 'rejected'
-}
+import type { Item } from '../../shared/items'
+import type { Thread, Suggestion } from '../../shared/workspace'
 
 export function createDemo(now: Date): {
   items: Item[]
-  threads: DemoThread[]
+  threads: Thread[]
   suggestions: Suggestion[]
 } {
   const at = (days: number, hour = 17) => {
@@ -26,7 +12,7 @@ export function createDemo(now: Date): {
     date.setHours(hour, 0, 0, 0)
     return date.toISOString()
   }
-  const threads: DemoThread[] = [
+  const threads: Thread[] = [
     {
       id: 'recruiter',
       subject: 'Next steps · Product engineer',

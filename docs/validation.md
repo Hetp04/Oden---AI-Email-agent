@@ -2,7 +2,7 @@
 
 ## Phase 0 — Foundation
 
-Verified on this Apple silicon macOS development machine, December 26, 2026:
+Verified on this Intel macOS development machine, December 26, 2026:
 
 - `npm ci` completed from the committed lockfile, including the Electron binary.
 - `npm run dev` built main/preload, served the renderer on loopback and launched Electron.
@@ -45,3 +45,28 @@ connection. Real provider artwork belongs with the Gmail connection phase.
 Shared item rules are pure in `src/shared/items.ts` so both demo UI and future main
 services can reuse one implementation. Production CSP allows inline **style
 attributes** for dnd-kit transforms but still blocks inline scripts and remote I/O.
+
+## Phase 2 — Domain and storage
+
+Implemented SQLite schema version 1 with WAL, foreign keys, indexed item/job queries,
+transactional edits/events, version checks, compensating undo, persistent review
+status, drafts and a deduplicated leased job queue. Sensitive row payloads use
+AES-256-GCM with row-bound associated data; the random key is wrapped using Electron's
+asynchronous OS safeStorage API. No plaintext fallback is used. Renderer commands
+and results use a narrow typed bridge, Zod validation and trusted main-frame checks.
+Commands return entity deltas instead of reloading the whole workspace.
+
+Seventeen unit/integration tests pass, including stale edits, restart persistence,
+absence of sensitive text in the SQLite file, duplicate reviews, job lease recovery,
+weekends and both DST transitions. Three native UI tests pass, including quitting
+and reopening with the same profile. The Intel package loads SQLite and displays
+the encrypted demo. Apple silicon packaging succeeds, but cannot execute on this
+Intel host; target-hardware verification remains outstanding.
+
+better-sqlite3 13 supplies Node-API prebuilds for both macOS architectures, so no
+Electron ABI rebuild is required. Packaging unpacks the native module and disables
+redundant rebuilds. `npm run package:dir` uses the host architecture; `package:mac`
+produces the requested arm64 DMG. These are unsigned development builds.
+
+Transitive overrides pin patched tar, minimatch (only affected newer majors), and
+semver releases used by the build tools. npm audit reports zero known vulnerabilities.

@@ -97,7 +97,11 @@ test('demo cards, review, drafts and responsive navigation work', async () => {
       'Hi Sarah, just following up on the job description. Thanks!',
     )
     await page.keyboard.press('Escape')
+    await expect(
+      page.getByRole('dialog', { name: 'Card details' }),
+    ).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
 
     for (const [width, height] of [
       [1440, 900],

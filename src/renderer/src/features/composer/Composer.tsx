@@ -13,11 +13,16 @@ export function Composer({
   const thread = useDemo((state) =>
     state.threads.find((entry) => entry.id === item.threadId),
   )
-  const draft = useDemo((state) => state.drafts[item.id] ?? '')
+  const savedDraft = useDemo((state) => state.drafts[item.id] ?? '')
   const saveDraft = useDemo((state) => state.saveDraft)
+  const [draft, setDraft] = useState(savedDraft)
+  const saving = useDemo((state) => state.saving)
+  const close = async () => {
+    if (await saveDraft(item.id, draft)) onClose()
+  }
   const [preview, setPreview] = useState(false)
   return (
-    <Modal title="Draft reply" onClose={onClose}>
+    <Modal title="Draft reply" onClose={() => void close()}>
       <div className="composer-address">
         <span>From</span>
         <strong>you@example.com · Demo</strong>
@@ -36,20 +41,31 @@ export function Composer({
               autoFocus
               rows={10}
               value={draft}
-              onChange={(event) => saveDraft(item.id, event.target.value)}
+              onChange={(event) => setDraft(event.target.value)}
               placeholder="Write your reply…"
             />
           </label>
         )}
         <p className="muted text-small">
-          Saved in this demo session. Sending and AI drafting become available
-          in later phases.
+          {saving
+            ? 'Saving…'
+            : draft === savedDraft
+              ? 'Saved on this Mac.'
+              : 'Unsaved changes. Save or close to keep this draft.'}
         </p>
         <footer className="dialog-actions">
           <button onClick={() => setPreview(!preview)}>
             {preview ? 'Edit draft' : 'Preview'}
           </button>
-          <button onClick={onClose}>Close draft</button>
+          <button
+            disabled={saving}
+            onClick={() => void saveDraft(item.id, draft)}
+          >
+            Save draft
+          </button>
+          <button disabled={saving} onClick={() => void close()}>
+            Close draft
+          </button>
           <button className="primary" disabled title="Demo cannot send email">
             Send unavailable
           </button>

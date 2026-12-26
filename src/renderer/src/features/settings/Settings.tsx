@@ -68,9 +68,9 @@ export function Settings({
               <section className="settings-section">
                 <h2>Demo workspace</h2>
                 <p>
-                  Edits, drafts, tracking and reviews live only in memory.
-                  Closing or resetting this build discards them. Phase 2 adds
-                  durable SQLite storage.
+                  Demo cards, drafts and reviews are encrypted in a separate
+                  SQLite database on this Mac. Reset restores the original
+                  samples.
                 </p>
                 <button onClick={() => setReset(true)}>Reset demo data</button>
               </section>

@@ -1,3 +1,7 @@
+import { openDatabase } from './db/database'
+import { openEncryption } from './security/secrets'
+import { WorkspaceRepository } from './db/workspace'
+import { registerWorkspace } from './ipc/register'
 import { app, BrowserWindow, dialog, net, protocol, session } from 'electron'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -43,6 +47,11 @@ async function start(): Promise<void> {
   if (developmentUrl && new URL(developmentUrl).hostname !== '127.0.0.1') {
     throw new Error('The development renderer must use the loopback host.')
   }
+  const storage = join(app.getPath('userData'), 'workspace')
+  const encryption = await openEncryption(storage)
+  const db = openDatabase(join(storage, 'demo.sqlite'))
+  registerWorkspace(new WorkspaceRepository(db, encryption), developmentUrl)
+  app.on('will-quit', () => db.close())
   await createWindow(developmentUrl)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) {

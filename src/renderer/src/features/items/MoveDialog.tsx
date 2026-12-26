@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react'
 import {
-  moveItem,
   tomorrowMorning,
   type Column,
   type Item,
@@ -18,7 +17,7 @@ export function MoveDialog({
   column: Column
   onClose: () => void
 }) {
-  const save = useDemo((state) => state.save)
+  const move = useDemo((state) => state.move)
   const [followUp, setFollowUp] = useState(
     localInput(
       item.followUpAt && new Date(item.followUpAt) > new Date()
@@ -27,19 +26,15 @@ export function MoveDialog({
     ),
   )
   const [error, setError] = useState('')
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     try {
-      save(
-        moveItem(
-          item,
-          column,
-          new Date(),
-          followUp ? new Date(followUp).toISOString() : undefined,
-        ),
-        `Moved to ${column}`,
+      const saved = await move(
+        item,
+        column,
+        followUp ? new Date(followUp).toISOString() : undefined,
       )
-      onClose()
+      if (saved) onClose()
     } catch (error) {
       setError(error instanceof Error ? error.message : 'Unable to move card.')
     }

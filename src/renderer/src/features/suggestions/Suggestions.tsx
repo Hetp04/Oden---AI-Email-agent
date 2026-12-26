@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Empty } from '../../components/Empty'
 import { useDemo } from '../../demo/store'
-import type { Suggestion } from '../../demo/fixtures'
+import type { Suggestion } from '../../../../shared/workspace'
 
 function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   const [title, setTitle] = useState(suggestion.item.title)

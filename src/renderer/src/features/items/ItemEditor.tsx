@@ -19,15 +19,16 @@ export function ItemEditor({
   onClose: () => void
 }) {
   const save = useDemo((state) => state.save)
+  const [version] = useState(item?.version ?? 1)
   const [title, setTitle] = useState(item?.title ?? '')
   const [person, setPerson] = useState(item?.person ?? '')
   const [owner, setOwner] = useState<Owner>(item?.owner ?? 'me')
   const [due, setDue] = useState(localInput(item?.dueAt ?? null))
   const [followUp, setFollowUp] = useState(localInput(item?.followUpAt ?? null))
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault()
     if (!title.trim()) return
-    save(
+    const saved = await save(
       {
         id: item?.id ?? crypto.randomUUID(),
         title: title.trim(),
@@ -42,11 +43,11 @@ export function ItemEditor({
         snoozedUntil: item?.snoozedUntil ?? null,
         threadId: item?.threadId ?? null,
         evidence: item?.evidence ?? null,
-        version: item?.version ?? 1,
+        version,
       },
       item ? 'Card edited' : 'Card created',
     )
-    onClose()
+    if (saved) onClose()
   }
   return (
     <Modal title={item ? 'Edit card' : 'New card'} onClose={onClose}>

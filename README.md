@@ -29,17 +29,17 @@ the menu bar/background option belongs to Phase 7.
 
 ## Current scope
 
-Phases 0–1 supply the secure desktop foundation and an interactive demo workspace.
+Phases 0–2 supply the secure desktop foundation and an interactive demo workspace.
 Try demo mode, then create/edit/move/snooze/complete/archive cards, review suggestions,
-write drafts and undo local actions. Demo data is session-only. Gmail, AI, sending
-and persistent storage enter in later phases. Packaging/signing and native SQLite verification are
+write drafts and undo local actions. Demo data persists in a separate encrypted SQLite workspace under Electron userData.
+Gmail, AI and sending enter in later phases. Packaging/signing and native SQLite verification are
 later milestones; a production bundle is not a signed distributable.
 
 ## Boundaries
 
 `src/main` owns native capabilities and serves bundled renderer files from the
-restricted `loop://app` protocol. `src/preload` exposes a read-only desktop marker;
-there are no IPC commands until a feature needs them. `src/shared` contains only
+restricted `loop://app` protocol. `src/preload` exposes a narrow, validated workspace API. Main-process handlers
+validate sender/frame and DTOs; SQLite is authoritative. `src/shared` contains only
 platform-independent types. `src/renderer` owns the React interface and has no
 Node or Electron imports.
 
@@ -49,6 +49,5 @@ CSP blocks external network requests and inline scripts. Development permits
 Vite's inline refresh preamble/styles and loopback websocket; production does not.
 See [Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security).
 
-Provider SDKs, persistence, state management and packaging dependencies will be
-added when their phases need them. This keeps the foundation small and avoids
+Provider SDKs will be added when their phases need them. This keeps the foundation small and avoids
 creating empty architecture layers.
