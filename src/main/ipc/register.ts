@@ -1,3 +1,14 @@
+import { ProviderError } from '../integrations/provider'
+import type { PublicError, WorkspaceChange } from '../../shared/workspace'
+const providerCodes: Record<ProviderError['kind'], PublicError> = {
+  auth: 'AUTH_REQUIRED',
+  rate: 'RATE_LIMITED',
+  network: 'NETWORK_ERROR',
+  'not-found': 'NETWORK_ERROR',
+  cancelled: 'OAUTH_CANCELLED',
+  configuration: 'CONFIGURATION_ERROR',
+  account: 'ACCOUNT_MISMATCH',
+}
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { z } from 'zod'
 import { columns } from '../../shared/items'
@@ -25,40 +36,53 @@ function trusted(event: IpcMainInvokeEvent, developmentUrl?: string): boolean {
   }
 }
 
-export function registerWorkspace(
-  repository: WorkspaceRepository,
-  developmentUrl?: string,
-): void {
-  function handle<I, O>(
+export function createHandlers(developmentUrl?: string) {
+  return function handle<I, O>(
     channel: string,
     input: z.ZodType<I>,
     output: z.ZodType<O>,
-    action: (input: I) => O,
+    action: (input: I) => O | Promise<O>,
   ): void {
-    ipcMain.handle(channel, (event, raw): Result<O> => {
+    ipcMain.handle(channel, async (event, raw): Promise<Result<O>> => {
       if (!trusted(event, developmentUrl))
         return { ok: false, code: 'UNAUTHORIZED' }
       const parsed = input.safeParse(raw)
       if (!parsed.success) return { ok: false, code: 'INVALID_REQUEST' }
       try {
-        return { ok: true, value: output.parse(action(parsed.data)) }
+        return { ok: true, value: output.parse(await action(parsed.data)) }
       } catch (error) {
         return {
           ok: false,
           code:
-            error instanceof StaleEditError ? 'STALE_EDIT' : 'STORAGE_ERROR',
+            error instanceof StaleEditError
+              ? 'STALE_EDIT'
+              : error instanceof ProviderError
+                ? providerCodes[error.kind]
+                : error instanceof z.ZodError
+                  ? 'CONFIGURATION_ERROR'
+                  : 'STORAGE_ERROR',
         }
       }
     })
   }
+}
+
+export function registerWorkspace(
+  repository: () => WorkspaceRepository,
+  startDemo: () => WorkspaceChange,
+  track: (id: string) => WorkspaceChange | Promise<WorkspaceChange>,
+  developmentUrl?: string,
+): void {
+  const handle = createHandlers(developmentUrl)
+  handle('workspace:thread', idSchema, changeSchema, (id) =>
+    repository().readThread(id),
+  )
   handle('workspace:get', z.undefined(), workspaceSchema, () =>
-    repository.snapshot(),
+    repository().snapshot(),
   )
-  handle('workspace:demo', z.undefined(), changeSchema, () =>
-    repository.startDemo(),
-  )
+  handle('workspace:demo', z.undefined(), changeSchema, () => startDemo())
   handle('workspace:save', itemSchema, changeSchema, (item) =>
-    repository.save(item),
+    repository().save(item),
   )
   handle(
     'workspace:move',
@@ -70,7 +94,7 @@ export function registerWorkspace(
     }),
     changeSchema,
     ({ id, version, column, followUpAt }) =>
-      repository.move(id, version, column, followUpAt),
+      repository().move(id, version, column, followUpAt),
   )
   handle(
     'workspace:review',
@@ -79,16 +103,16 @@ export function registerWorkspace(
       title: z.string().trim().min(1).max(240).nullable(),
     }),
     changeSchema,
-    ({ id, title }) => repository.review(id, title),
+    ({ id, title }) => repository().review(id, title),
   )
-  handle('workspace:undo', z.undefined(), changeSchema, () => repository.undo())
-  handle('workspace:track', idSchema, changeSchema, (id) =>
-    repository.track(id),
+  handle('workspace:undo', z.undefined(), changeSchema, () =>
+    repository().undo(),
   )
+  handle('workspace:track', idSchema, changeSchema, (id) => track(id))
   handle(
     'workspace:draft',
     z.strictObject({ id: idSchema, body: z.string().max(50_000) }),
     changeSchema,
-    ({ id, body }) => repository.saveDraft(id, body),
+    ({ id, body }) => repository().saveDraft(id, body),
   )
 }

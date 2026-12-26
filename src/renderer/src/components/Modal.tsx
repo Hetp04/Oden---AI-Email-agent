@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { useDemo } from '../demo/store'
+import { useWorkspace } from '../state/workspace'
 import { X } from 'lucide-react'
 
 export function Modal({
@@ -11,7 +11,7 @@ export function Modal({
   onClose: () => void
   children: ReactNode
 }) {
-  const error = useDemo((state) => state.error)
+  const error = useWorkspace((state) => state.error)
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current

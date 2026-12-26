@@ -1,17 +1,13 @@
 import { useState } from 'react'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 import { Modal } from '../../components/Modal'
 
-export function Settings({
-  automations = false,
-  connections = false,
-}: {
-  automations?: boolean
-  connections?: boolean
-}) {
-  const scenario = useDemo((state) => state.scenario)
-  const setScenario = useDemo((state) => state.setScenario)
-  const start = useDemo((state) => state.start)
+export function Settings({ automations = false }: { automations?: boolean }) {
+  const scenario = useWorkspace((state) => state.scenario),
+    setScenario = useWorkspace((state) => state.setScenario),
+    start = useWorkspace((state) => state.start),
+    mode = useWorkspace((state) => state.mode),
+    live = useWorkspace((state) => state.live)
   const [reset, setReset] = useState(false)
   return (
     <div className="settings-content">
@@ -20,89 +16,78 @@ export function Settings({
           <section className="settings-section">
             <h2>Review comes first</h2>
             <p>
-              Suggestions need your approval. Automatic application is
-              unavailable until extraction has been evaluated.
+              Every suggestion requires your approval. AI extraction is not
+              enabled yet.
             </p>
-            <label>
-              Review mode
-              <select disabled>
-                <option>Suggest changes for review</option>
-              </select>
-            </label>
           </section>
           <section className="settings-section">
-            <h2>Checks & reminders</h2>
+            <h2>Checks while Loop is running</h2>
             <p>
-              The live prototype will check tracked threads every two minutes
-              while Loop is running. Scheduling and desktop notifications arrive
-              in later phases.
+              Connected Gmail accounts are checked every two minutes in the live
+              workspace. Checks stop when you quit or switch to demo mode.
+              Failures use a delayed retry.
             </p>
-            <button disabled>Notifications unavailable in demo</button>
+            <p>Desktop reminders are not enabled yet.</p>
           </section>
         </>
       ) : (
         <>
-          {connections && (
-            <>
-              <section className="settings-section">
-                <h2>Connections</h2>
-                <div className="setting-row">
-                  <div>
-                    <strong>Gmail</strong>
-                    <p>Not connected. Demo conversations are synthetic.</p>
-                  </div>
-                  <button disabled>Connect in Phase 3</button>
-                </div>
-                <div className="setting-row">
-                  <div>
-                    <strong>Anthropic</strong>
-                    <p>AI is off. No email content is being sent to a model.</p>
-                  </div>
-                  <button disabled>Set up in Phase 4</button>
-                </div>
-              </section>
-            </>
-          )}
-          {!connections && (
-            <>
-              <section className="settings-section">
-                <h2>Demo workspace</h2>
-                <p>
-                  Demo cards, drafts and reviews are encrypted in a separate
-                  SQLite database on this Mac. Reset restores the original
-                  samples.
-                </p>
-                <button onClick={() => setReset(true)}>Reset demo data</button>
-              </section>
-              <section className="settings-section">
-                <h2>Preview application states</h2>
-                <p>
-                  Use these controls to inspect loading, connection errors and
-                  offline behavior with synthetic data.
-                </p>
-                <label>
-                  Demo connection state
-                  <select
-                    value={scenario}
-                    onChange={(event) => {
-                      const value = event.target.value
-                      if (
-                        value === 'ready' ||
-                        value === 'loading' ||
-                        value === 'error' ||
-                        value === 'offline'
-                      )
-                        setScenario(value)
-                    }}
-                  >
-                    <option value="ready">Ready</option>
-                    <option value="loading">Loading</option>
-                    <option value="error">Connection error</option>
-                    <option value="offline">Offline</option>
-                  </select>
-                </label>
-              </section>
-            </>
+          <section className="settings-section">
+            <h2>Data on this Mac</h2>
+            <p>
+              Cards, drafts and cached conversations are encrypted in SQLite.
+              Demo and live data use separate databases. OAuth tokens are
+              encrypted and never shown in the renderer.
+            </p>
+            <p>
+              AI is off. When enabled in a later phase, tracked conversation
+              content will be sent to Anthropic only after your consent.
+            </p>
+          </section>
+          <section className="settings-section">
+            <h2>{mode === 'demo' ? 'Demo workspace' : 'Live workspace'}</h2>
+            <p>
+              {mode === 'demo'
+                ? 'Reset restores the original samples and discards demo changes.'
+                : 'Switching to demo does not remove live data or modify Gmail messages.'}
+            </p>
+            <div className="action-row">
+              <button onClick={() => setReset(true)}>
+                {mode === 'demo' ? 'Reset demo data' : 'Open demo workspace'}
+              </button>
+              {mode === 'demo' && (
+                <button onClick={() => void live()}>Open live workspace</button>
+              )}
+            </div>
+          </section>
+          {mode === 'demo' && (
+            <section className="settings-section">
+              <h2>Preview application states</h2>
+              <p>
+                These controls simulate connection states using synthetic data.
+              </p>
+              <label>
+                Demo connection state
+                <select
+                  value={scenario}
+                  onChange={(event) => {
+                    const value = event.target.value
+                    if (
+                      value === 'ready' ||
+                      value === 'loading' ||
+                      value === 'error' ||
+                      value === 'offline'
+                    )
+                      setScenario(value)
+                  }}
+                >
+                  <option value="ready">Ready</option>
+                  <option value="loading">Loading</option>
+                  <option value="error">Connection error</option>
+                  <option value="offline">Offline</option>
+                </select>
+              </label>
+            </section>
           )}
         </>
       )}
@@ -110,16 +95,15 @@ export function Settings({
         <Modal title="Reset demo data?" onClose={() => setReset(false)}>
           <div className="form-stack">
             <p>
-              This discards this session’s card changes, reviews and drafts and
-              restores the original sample data.
+              This replaces all saved demo edits, reviews and drafts with the
+              original sample data. Your live workspace is unchanged.
             </p>
             <footer className="dialog-actions">
               <button onClick={() => setReset(false)}>Cancel</button>
               <button
                 className="primary"
-                onClick={() => {
-                  start()
-                  setReset(false)
+                onClick={async () => {
+                  if (await start()) setReset(false)
                 }}
               >
                 Reset demo

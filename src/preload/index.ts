@@ -1,3 +1,4 @@
+import { gmailStatusSchema } from '../shared/gmail'
 import { contextBridge, ipcRenderer } from 'electron'
 import { z } from 'zod'
 import type { DesktopApi } from '../shared/contracts'
@@ -22,7 +23,31 @@ async function invoke<T>(
 }
 const api: DesktopApi = {
   platform: 'desktop',
+  onWorkspaceChanged: (listener) => {
+    const handler = (_event: unknown, raw: unknown) =>
+      listener(changeSchema.parse(raw))
+    ipcRenderer.on('workspace:changed', handler)
+    return () => ipcRenderer.removeListener('workspace:changed', handler)
+  },
+  onGmailStatus: (listener) => {
+    const handler = (_event: unknown, raw: unknown) =>
+      listener(gmailStatusSchema.parse(raw))
+    ipcRenderer.on('gmail:status', handler)
+    return () => ipcRenderer.removeListener('gmail:status', handler)
+  },
+  gmail: {
+    status: () => invoke('gmail:status', gmailStatusSchema),
+    configure: () => invoke('gmail:configure', gmailStatusSchema),
+    connect: () => invoke('gmail:connect', gmailStatusSchema),
+    cancel: () => invoke('gmail:cancel', gmailStatusSchema),
+    disconnect: () => invoke('gmail:disconnect', gmailStatusSchema),
+    list: (query, more) => invoke('gmail:list', changeSchema, { query, more }),
+    check: () => invoke('gmail:check', changeSchema),
+    open: (id) => invoke('gmail:open', z.boolean(), id),
+  },
   workspace: {
+    readThread: (id) => invoke('workspace:thread', changeSchema, id),
+    startLive: () => invoke('workspace:live', changeSchema),
     get: () => invoke('workspace:get', workspaceSchema),
     startDemo: () => invoke('workspace:demo', changeSchema),
     saveItem: (item) => invoke('workspace:save', changeSchema, item),

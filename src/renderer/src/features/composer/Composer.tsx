@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Item } from '../../../../shared/items'
 import { Modal } from '../../components/Modal'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 
 export function Composer({
   item,
@@ -10,13 +10,15 @@ export function Composer({
   item: Item
   onClose: () => void
 }) {
-  const thread = useDemo((state) =>
+  const mode = useWorkspace((state) => state.mode)
+  const account = useWorkspace((state) => state.gmail.email)
+  const thread = useWorkspace((state) =>
     state.threads.find((entry) => entry.id === item.threadId),
   )
-  const savedDraft = useDemo((state) => state.drafts[item.id] ?? '')
-  const saveDraft = useDemo((state) => state.saveDraft)
+  const savedDraft = useWorkspace((state) => state.drafts[item.id] ?? '')
+  const saveDraft = useWorkspace((state) => state.saveDraft)
   const [draft, setDraft] = useState(savedDraft)
-  const saving = useDemo((state) => state.saving)
+  const saving = useWorkspace((state) => state.saving)
   const close = async () => {
     if (await saveDraft(item.id, draft)) onClose()
   }
@@ -25,7 +27,11 @@ export function Composer({
     <Modal title="Draft reply" onClose={() => void close()}>
       <div className="composer-address">
         <span>From</span>
-        <strong>you@example.com · Demo</strong>
+        <strong>
+          {mode === 'demo'
+            ? 'you@example.com · Demo'
+            : (account ?? 'No account connected')}
+        </strong>
         <span>To</span>
         <strong>{thread?.email ?? 'No conversation linked'}</strong>
         <span>Subject</span>
@@ -66,7 +72,11 @@ export function Composer({
           <button disabled={saving} onClick={() => void close()}>
             Close draft
           </button>
-          <button className="primary" disabled title="Demo cannot send email">
+          <button
+            className="primary"
+            disabled
+            title="Sending requires the Phase 6 review and confirmation workflow"
+          >
             Send unavailable
           </button>
         </footer>

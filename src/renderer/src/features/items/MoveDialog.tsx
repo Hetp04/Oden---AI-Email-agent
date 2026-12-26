@@ -5,7 +5,7 @@ import {
   type Item,
 } from '../../../../shared/items'
 import { Modal } from '../../components/Modal'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 import { localInput } from './ItemEditor'
 
 export function MoveDialog({
@@ -17,7 +17,7 @@ export function MoveDialog({
   column: Column
   onClose: () => void
 }) {
-  const move = useDemo((state) => state.move)
+  const move = useWorkspace((state) => state.move)
   const [followUp, setFollowUp] = useState(
     localInput(
       item.followUpAt && new Date(item.followUpAt) > new Date()

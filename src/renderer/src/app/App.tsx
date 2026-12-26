@@ -1,3 +1,4 @@
+import { Connections } from '../features/settings/Connections'
 import { useEffect, useState } from 'react'
 import {
   CalendarDays,
@@ -14,7 +15,7 @@ import {
   WifiOff,
 } from 'lucide-react'
 import type { Column } from '../../../shared/items'
-import { useDemo } from '../demo/store'
+import { useWorkspace } from '../state/workspace'
 import { Board } from '../features/board/Board'
 import { Today } from '../features/board/Today'
 import { ItemEditor } from '../features/items/ItemEditor'
@@ -65,20 +66,26 @@ type Dialog =
   | { kind: 'move'; id: string; column: Column }
 
 export function App() {
-  const ready = useDemo((state) => state.ready)
-  const error = useDemo((state) => state.error)
-  const load = useDemo((state) => state.load)
+  const mode = useWorkspace((state) => state.mode)
+  const gmail = useWorkspace((state) => state.gmail)
+  const connect = useWorkspace((state) => state.connect)
+  const live = useWorkspace((state) => state.live)
+  const subscribe = useWorkspace((state) => state.subscribe)
+  const ready = useWorkspace((state) => state.ready)
+  const error = useWorkspace((state) => state.error)
+  const load = useWorkspace((state) => state.load)
   useEffect(() => {
     void load()
-  }, [load])
-  const started = useDemo((state) => state.started)
-  const start = useDemo((state) => state.start)
-  const items = useDemo((state) => state.items)
-  const suggestions = useDemo((state) => state.suggestions)
-  const canUndo = useDemo((state) => state.canUndo)
-  const undo = useDemo((state) => state.undo)
-  const scenario = useDemo((state) => state.scenario)
-  const setScenario = useDemo((state) => state.setScenario)
+    return subscribe()
+  }, [load, subscribe])
+  const started = useWorkspace((state) => state.started)
+  const start = useWorkspace((state) => state.start)
+  const items = useWorkspace((state) => state.items)
+  const suggestions = useWorkspace((state) => state.suggestions)
+  const canUndo = useWorkspace((state) => state.canUndo)
+  const undo = useWorkspace((state) => state.undo)
+  const scenario = useWorkspace((state) => state.scenario)
+  const setScenario = useWorkspace((state) => state.setScenario)
   const [screen, setScreen] = useState<Screen>('Today')
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [now, setNow] = useState(() => new Date())
@@ -130,7 +137,8 @@ export function App() {
           <button className="primary" onClick={() => void start()}>
             Try the demo <ArrowRight size={16} />
           </button>
-          <button disabled>Connect Gmail · coming in Phase 3</button>
+          <button onClick={() => void connect()}>Connect Gmail</button>
+          <button onClick={() => void live()}>Use local workspace</button>
           <p className="text-small muted">
             Synthetic conversations. No account or API key needed. Demo edits
             are saved on this Mac.
@@ -154,7 +162,12 @@ export function App() {
         <div className="workspace-label">
           <span className="avatar">H</span>
           <div>
-            Personal workspace<small>Demo mode</small>
+            Personal workspace
+            <small>
+              {mode === 'demo'
+                ? 'Demo mode'
+                : (gmail.email ?? 'Local workspace')}
+            </small>
           </div>
         </div>
         <nav aria-label="Main navigation">
@@ -178,9 +191,9 @@ export function App() {
         <div className="sidebar-bottom">
           <CircleHelp size={16} />
           <p>
-            Demo workspace
+            {mode === 'demo' ? 'Demo workspace' : 'Local workspace'}
             <br />
-            <span>No live connections</span>
+            <span>{mode === 'demo' ? 'Synthetic data' : gmail.state}</span>
           </p>
         </div>
       </aside>
@@ -211,9 +224,28 @@ export function App() {
             </button>
           </div>
         </header>
-        <div className="demo-banner">
-          Demo mode · Sample conversations stored separately on this Mac.
-        </div>
+        {mode === 'demo' && (
+          <div className="demo-banner">
+            Demo mode · Sample conversations stored separately on this Mac.
+          </div>
+        )}
+        {mode === 'live' &&
+          ['offline', 'reconnect', 'rate-limited', 'disconnected'].includes(
+            gmail.state,
+          ) && (
+            <div className="status-banner" role="status">
+              {gmail.state === 'disconnected'
+                ? 'Gmail is not connected. Showing local data.'
+                : gmail.state === 'reconnect'
+                  ? 'Gmail needs to be reconnected. Showing cached data.'
+                  : gmail.state === 'rate-limited'
+                    ? 'Gmail is rate limiting requests. A retry is scheduled.'
+                    : 'Gmail is unreachable. Local cards and drafts remain available.'}
+              <button onClick={() => setScreen('Connections')}>
+                Connections
+              </button>
+            </div>
+          )}
         {scenario === 'offline' && (
           <div className="status-banner" role="status">
             <WifiOff size={16} />
@@ -229,14 +261,10 @@ export function App() {
               {error}
             </p>
           )}
-          {screen === 'Settings' ||
-          screen === 'Connections' ||
-          screen === 'Automations' ? (
-            <Settings
-              key={screen}
-              automations={screen === 'Automations'}
-              connections={screen === 'Connections'}
-            />
+          {screen === 'Settings' || screen === 'Automations' ? (
+            <Settings key={screen} automations={screen === 'Automations'} />
+          ) : screen === 'Connections' ? (
+            <Connections />
           ) : scenario === 'loading' ? (
             <div className="state-panel" role="status">
               <h2>Loading conversations…</h2>

@@ -1,3 +1,4 @@
+import { MailRepository } from './mail'
 import type Database from 'better-sqlite3'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
@@ -27,6 +28,7 @@ export class WorkspaceRepository {
   constructor(
     private readonly db: Database.Database,
     private readonly encryption: FieldEncryption,
+    private readonly mode: 'demo' | 'live' = 'demo',
   ) {}
 
   private readRows<T>(
@@ -112,6 +114,7 @@ export class WorkspaceRepository {
         .parse(this.encryption.decrypt(row.payload, `drafts:${row.id}`))
     }
     return {
+      mode: this.mode,
       items: this.readRows('items', itemSchema),
       threads: this.readRows('threads', threadSchema),
       suggestions: this.readRows('suggestions', suggestionSchema),
@@ -126,19 +129,15 @@ export class WorkspaceRepository {
     }
   }
   startDemo(): WorkspaceChange {
+    if (this.mode !== 'demo') throw new Error('Demo fixtures are isolated')
     this.db.transaction(() => {
       this.db.exec(
         'DELETE FROM drafts; DELETE FROM notifications; DELETE FROM events; DELETE FROM suggestions; DELETE FROM items; DELETE FROM threads; DELETE FROM jobs;',
       )
       const demo = createDemo(new Date())
-      for (const thread of demo.threads)
-        this.db
-          .prepare('INSERT INTO threads(id,tracked,payload) VALUES(?,?,?)')
-          .run(
-            thread.id,
-            Number(thread.tracked),
-            this.encryption.encrypt(thread, `threads:${thread.id}`),
-          )
+      const mail = new MailRepository(this.db, this.encryption)
+      for (const thread of demo.threads) mail.saveThread(thread)
+      this.db.prepare('DELETE FROM jobs').run()
       for (const item of demo.items) this.writeItem(item)
       for (const suggestion of demo.suggestions)
         this.db
@@ -288,22 +287,21 @@ export class WorkspaceRepository {
       }
     })()
   }
+  readThread(id: string): WorkspaceChange {
+    const thread = new MailRepository(this.db, this.encryption).thread(id)
+    return { threads: thread ? [thread] : [] }
+  }
   track(id: string): WorkspaceChange {
-    const row = rowSchema.parse(
-      this.db.prepare('SELECT id,payload FROM threads WHERE id=?').get(id),
-    )
-    const before = threadSchema.parse(
-      this.encryption.decrypt(row.payload, `threads:${id}`),
-    )
-    const thread = { ...before, tracked: !before.tracked }
-    this.db
-      .prepare('UPDATE threads SET tracked=?,payload=? WHERE id=?')
-      .run(
-        Number(thread.tracked),
-        this.encryption.encrypt(thread, `threads:${id}`),
-        id,
-      )
-    return { threads: [thread] }
+    const mail = new MailRepository(this.db, this.encryption),
+      thread = mail.thread(id)
+    if (!thread) throw new StaleEditError()
+    return {
+      threads: [
+        thread.tracked
+          ? mail.untrack(id)
+          : mail.saveThread({ ...thread, tracked: true }),
+      ],
+    }
   }
   saveDraft(id: string, body: string): WorkspaceChange {
     if (!this.getItem(id)) throw new StaleEditError()

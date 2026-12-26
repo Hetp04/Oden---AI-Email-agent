@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import type { Item, Owner } from '../../../../shared/items'
 import { Modal } from '../../components/Modal'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 
 export function localInput(iso: string | null): string {
   if (!iso) return ''
@@ -18,7 +18,10 @@ export function ItemEditor({
   item?: Item
   onClose: () => void
 }) {
-  const save = useDemo((state) => state.save)
+  const threads = useWorkspace((state) => state.threads)
+  const saving = useWorkspace((state) => state.saving)
+  const [threadId, setThreadId] = useState(item?.threadId ?? '')
+  const save = useWorkspace((state) => state.save)
   const [version] = useState(item?.version ?? 1)
   const [title, setTitle] = useState(item?.title ?? '')
   const [person, setPerson] = useState(item?.person ?? '')
@@ -41,8 +44,8 @@ export function ItemEditor({
             ? new Date(followUp).toISOString()
             : null,
         snoozedUntil: item?.snoozedUntil ?? null,
-        threadId: item?.threadId ?? null,
-        evidence: item?.evidence ?? null,
+        threadId: threadId || null,
+        evidence: item?.threadId === threadId ? (item?.evidence ?? null) : null,
         version,
       },
       item ? 'Card edited' : 'Card created',
@@ -108,11 +111,30 @@ export function ItemEditor({
             </span>
           </label>
         )}
+        <label>
+          Source conversation (optional)
+          <select
+            value={threadId}
+            onChange={(event) => setThreadId(event.target.value)}
+          >
+            <option value="">None</option>
+            {threads
+              .filter((thread) => thread.tracked)
+              .map((thread) => (
+                <option key={thread.id} value={thread.id}>
+                  {thread.subject}
+                </option>
+              ))}
+          </select>
+        </label>
+        <p className="field-hint">
+          Times use {Intl.DateTimeFormat().resolvedOptions().timeZone}.
+        </p>
         <footer className="dialog-actions">
           <button type="button" onClick={onClose}>
             Cancel
           </button>
-          <button className="primary" type="submit">
+          <button className="primary" type="submit" disabled={saving}>
             Save card
           </button>
         </footer>

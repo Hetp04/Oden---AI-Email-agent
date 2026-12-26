@@ -29,11 +29,19 @@ the menu bar/background option belongs to Phase 7.
 
 ## Current scope
 
-Phases 0–2 supply the secure desktop foundation and an interactive demo workspace.
-Try demo mode, then create/edit/move/snooze/complete/archive cards, review suggestions,
-write drafts and undo local actions. Demo data persists in a separate encrypted SQLite workspace under Electron userData.
-Gmail, AI and sending enter in later phases. Packaging/signing and native SQLite verification are
-later milestones; a production bundle is not a signed distributable.
+Phases 0–2 supply the secure desktop foundation, interactive interface and persistent
+local workspaces. The Phase 3 implementation adds Google Desktop OAuth, selected-thread
+Gmail reading, paginated search, incremental history sync, reconnect and retry handling.
+See [Gmail setup](docs/gmail-setup.md) for the local configuration and test-account walkthrough.
+The real-account acceptance test remains pending; no real mailbox has been accessed.
+
+Try demo mode to create/edit/move/snooze/complete/archive cards, review synthetic
+suggestions, write local drafts and undo local actions. Demo and live data are
+stored separately in encrypted SQLite workspaces under Electron userData.
+AI extraction, live status suggestions, sending, notifications and menu bar support
+remain later phases. There are no production AI calls or mail sends in this build.
+Unsigned development packages build for Intel and Apple silicon; only Intel runtime
+loading has been verified on this development machine.
 
 ## Boundaries
 
@@ -49,5 +57,5 @@ CSP blocks external network requests and inline scripts. Development permits
 Vite's inline refresh preamble/styles and loopback websocket; production does not.
 See [Electron security guidance](https://www.electronjs.org/docs/latest/tutorial/security).
 
-Provider SDKs will be added when their phases need them. This keeps the foundation small and avoids
-creating empty architecture layers.
+The Gmail provider owns all Google SDK calls. AI and sending providers will be added
+when their phases need them.

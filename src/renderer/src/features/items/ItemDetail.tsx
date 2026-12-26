@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Archive, Check, Clock3, Pencil, RotateCcw, Send } from 'lucide-react'
 import {
   columns,
@@ -7,7 +8,7 @@ import {
   type Item,
 } from '../../../../shared/items'
 import { Modal } from '../../components/Modal'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 
 export function ItemDetail({
   item,
@@ -24,11 +25,17 @@ export function ItemDetail({
   onCompose: () => void
   now: Date
 }) {
-  const thread = useDemo((state) =>
+  const readThread = useWorkspace((state) => state.readThread)
+  useEffect(() => {
+    if (item.threadId) void readThread(item.threadId)
+  }, [item.threadId, readThread])
+  const mode = useWorkspace((state) => state.mode)
+  const openGmail = useWorkspace((state) => state.openGmail)
+  const thread = useWorkspace((state) =>
     state.threads.find((entry) => entry.id === item.threadId),
   )
-  const activity = useDemo((state) => state.activity)
-  const save = useDemo((state) => state.save)
+  const activity = useWorkspace((state) => state.activity)
+  const save = useWorkspace((state) => state.save)
   return (
     <Modal title="Card details" onClose={onClose}>
       <div className="detail-content">
@@ -132,6 +139,16 @@ export function ItemDetail({
         {item.evidence && (
           <section>
             <h4>Source evidence</h4>
+            {thread &&
+              !thread.messages.some(
+                (message) =>
+                  item.evidence && message.body.includes(item.evidence),
+              ) && (
+                <p className="error-text text-small">
+                  This evidence is unavailable in the currently cached
+                  conversation.
+                </p>
+              )}
             <blockquote>{item.evidence}</blockquote>
           </section>
         )}
@@ -153,10 +170,15 @@ export function ItemDetail({
                 Draft reply
               </button>
               <button
-                disabled
-                title="Synthetic conversations do not exist in Gmail"
+                disabled={mode === 'demo'}
+                onClick={() => void openGmail(thread.id)}
+                title={
+                  mode === 'demo'
+                    ? 'Synthetic conversations do not exist in Gmail'
+                    : 'Open Gmail search for this subject'
+                }
               >
-                Open in Gmail
+                Open Gmail search
               </button>
             </div>
           </section>
@@ -166,7 +188,9 @@ export function ItemDetail({
           <ul className="activity">
             <li>
               <RotateCcw size={13} />
-              Loaded from demo fixtures
+              {mode === 'demo'
+                ? 'Loaded from demo fixtures'
+                : 'Tracked locally'}
             </li>
             {activity
               .filter((entry) => entry.itemId === item.id)

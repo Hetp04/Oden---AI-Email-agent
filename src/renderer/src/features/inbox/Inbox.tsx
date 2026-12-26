@@ -1,33 +1,71 @@
-import { useState } from 'react'
-import { Check, Plus, Search } from 'lucide-react'
-import { useDemo } from '../../demo/store'
+import { useEffect, useState } from 'react'
+import { Check, Plus, Search, RefreshCw } from 'lucide-react'
+import { useWorkspace } from '../../state/workspace'
 import { Empty } from '../../components/Empty'
 
 export function Inbox() {
-  const threads = useDemo((state) => state.threads)
-  const track = useDemo((state) => state.track)
-  const [selected, setSelected] = useState(threads[0]?.id)
-  const [query, setQuery] = useState('')
+  const threads = useWorkspace((state) => state.threads),
+    track = useWorkspace((state) => state.track),
+    mode = useWorkspace((state) => state.mode),
+    gmail = useWorkspace((state) => state.gmail),
+    saving = useWorkspace((state) => state.saving),
+    list = useWorkspace((state) => state.listThreads),
+    openGmail = useWorkspace((state) => state.openGmail),
+    listedIds = useWorkspace((state) => state.listedThreadIds)
+  const [selected, setSelected] = useState(threads[0]?.id),
+    [query, setQuery] = useState('')
+  const readThread = useWorkspace((state) => state.readThread)
+  useEffect(() => {
+    if (selected) void readThread(selected)
+  }, [selected, readThread])
   const thread = threads.find((entry) => entry.id === selected)
   const filtered = threads.filter((entry) =>
-    `${entry.subject} ${entry.person}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
+    mode === 'demo'
+      ? `${entry.subject} ${entry.person}`
+          .toLowerCase()
+          .includes(query.toLowerCase())
+      : !listedIds || listedIds.includes(entry.id),
   )
   return (
     <>
-      <div className="toolbar">
+      <form
+        className="toolbar"
+        onSubmit={(event) => {
+          event.preventDefault()
+          if (mode === 'live') void list(query)
+        }}
+      >
         <label className="search">
           <Search size={16} />
           <input
             aria-label="Search conversations"
-            placeholder="Search demo conversations"
+            placeholder={
+              mode === 'demo' ? 'Search demo conversations' : 'Search Gmail'
+            }
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
-        <span className="muted text-small">Demo fixtures · No live sync</span>
-      </div>
+        {mode === 'live' && (
+          <button disabled={!gmail.connected || saving} type="submit">
+            <RefreshCw size={16} />
+            {saving ? 'Loading…' : 'Search / refresh'}
+          </button>
+        )}
+        <span className="muted text-small">
+          {mode === 'demo'
+            ? 'Demo fixtures · No live sync'
+            : gmail.lastChecked
+              ? `Last checked ${new Date(gmail.lastChecked).toLocaleTimeString()}`
+              : 'No successful check yet'}
+        </span>
+      </form>
+      {mode === 'live' && (
+        <p className="view-note">
+          Only metadata is fetched here. Track a thread to download its
+          plain-text messages. AI is currently off.
+        </p>
+      )}
       <div className="inbox-layout">
         <div className="thread-list">
           {filtered.length ? (
@@ -45,7 +83,21 @@ export function Inbox() {
               </button>
             ))
           ) : (
-            <Empty title="No conversations" detail="Try a different search." />
+            <Empty
+              title="No conversations"
+              detail={
+                mode === 'demo'
+                  ? 'Try a different search.'
+                  : gmail.connected
+                    ? 'Search or refresh to load recent threads.'
+                    : 'Connect Gmail in Connections to choose threads.'
+              }
+            />
+          )}
+          {mode === 'live' && gmail.hasMore && (
+            <button disabled={saving} onClick={() => void list(query, true)}>
+              Load more threads
+            </button>
           )}
         </div>
         <section className="thread-preview">
@@ -53,15 +105,25 @@ export function Inbox() {
             <>
               <header>
                 <h2>{thread.subject}</h2>
-                <button onClick={() => track(thread.id)}>
-                  {thread.tracked ? <Check size={15} /> : <Plus size={15} />}
-                  {thread.tracked ? 'Stop tracking' : 'Track conversation'}
-                </button>
+                <div className="action-row">
+                  <button
+                    disabled={saving || (mode === 'live' && !gmail.connected)}
+                    onClick={() => void track(thread.id)}
+                  >
+                    {thread.tracked ? <Check size={15} /> : <Plus size={15} />}{' '}
+                    {thread.tracked ? 'Stop tracking' : 'Track conversation'}
+                  </button>
+                  {mode === 'live' && (
+                    <button onClick={() => void openGmail(thread.id)}>
+                      Open Gmail search
+                    </button>
+                  )}
+                </div>
               </header>
               <p className="muted text-small">
                 {thread.tracked
-                  ? 'Tracked in this demo. Existing cards remain when tracking stops.'
-                  : 'Not tracked. Tracking does not run AI in demo mode.'}
+                  ? 'Tracked. Existing cards remain when tracking stops.'
+                  : 'Not tracked. Tracking fetches this conversation for local use.'}
               </p>
               {thread.messages.map((message) => (
                 <article className="message" key={message.id}>
@@ -72,6 +134,20 @@ export function Inbox() {
                   <p>{message.body}</p>
                 </article>
               ))}
+              {!thread.messages.length && (
+                <Empty
+                  title={
+                    thread.tracked
+                      ? 'Messages unavailable'
+                      : 'Track to read messages'
+                  }
+                  detail={
+                    thread.tracked
+                      ? 'The source may have been removed, or is not cached yet.'
+                      : 'Loop does not download unselected message bodies.'
+                  }
+                />
+              )}
             </>
           ) : (
             <Empty

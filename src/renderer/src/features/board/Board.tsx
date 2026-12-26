@@ -1,3 +1,4 @@
+import { useWorkspace } from '../../state/workspace'
 import { useState } from 'react'
 import {
   DndContext,
@@ -34,6 +35,7 @@ export function ItemCard({
   onOpen: (id: string) => void
   draggable?: boolean
 }) {
+  const mode = useWorkspace((state) => state.mode)
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({ id: item.id, disabled: !draggable })
   return (
@@ -63,12 +65,26 @@ export function ItemCard({
       <footer>
         <span>
           <Mail size={12} />
-          {item.threadId ? 'Demo email' : 'Manual'}
+          {item.threadId
+            ? mode === 'demo'
+              ? 'Demo email'
+              : 'Gmail'
+            : 'Manual'}
         </span>
         {item.dueAt && (
           <span>
             <CalendarDays size={12} />
+            Due
             {new Date(item.dueAt).toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+            })}
+          </span>
+        )}
+        {item.owner === 'them' && item.followUpAt && item.state === 'open' && (
+          <span>
+            Follow up{' '}
+            {new Date(item.followUpAt).toLocaleDateString([], {
               month: 'short',
               day: 'numeric',
             })}

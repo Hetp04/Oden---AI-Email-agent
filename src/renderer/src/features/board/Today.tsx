@@ -1,7 +1,7 @@
 import { columnFor, type Item } from '../../../../shared/items'
 import { Empty } from '../../components/Empty'
 import { ItemCard } from './Board'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 
 export function Today({
   items,
@@ -12,7 +12,7 @@ export function Today({
   now: Date
   onOpen: (id: string) => void
 }) {
-  const events = useDemo((state) => state.activity)
+  const events = useWorkspace((state) => state.activity)
   const end = new Date(now)
   end.setHours(23, 59, 59, 999)
   const active = items.filter(

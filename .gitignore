@@ -8,5 +8,9 @@ playwright-report/
 .env*
 !.env.example
 *credentials*.json
+client_secret*.json
+oauth*.json
+*.p12
+*.pem
 *token*.json
 *.log

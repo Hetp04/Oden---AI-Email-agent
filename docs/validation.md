@@ -70,3 +70,37 @@ produces the requested arm64 DMG. These are unsigned development builds.
 
 Transitive overrides pin patched tar, minimatch (only affected newer majors), and
 semver releases used by the build tools. npm audit reports zero known vulnerabilities.
+
+## Phase 3 — Gmail read implementation; live acceptance pending
+
+Implemented system-browser Desktop OAuth with PKCE/state and a loopback callback,
+encrypted configuration/tokens, reconnect identity checks, metadata-only listing
+and search, selected-thread text ingestion, paginated history synchronization,
+expired-cursor recovery, persistent message deduplication/jobs, single-flight polling,
+wake catch-up and rate-limit backoff. Disconnect removes tokens locally and attempts
+remote revocation. Late results after pause/untrack are discarded. Message bodies
+are stored in individually encrypted, indexed rows and loaded on selection.
+
+Validation on December 26, 2026:
+
+- ESLint, strict TypeScript and production build pass.
+- 27 unit/integration tests pass. Gmail cases cover loopback/state/PKCE, denied
+  consent, inert HTML conversion, MIME charset/encoded headers, paginated selected
+  sync, replay, interrupted cursor advancement, expired history, late untrack results,
+  cancellation, revoked authorization and quota backoff.
+- Four native Electron tests pass: renderer security, demo workflow/responsive
+  layouts, persistence across restart and demo/live workspace isolation.
+- The unsigned Intel package launches without Vite, loads native SQLite and the
+  encrypted demo, and opens the Gmail configuration screen. Apple silicon runtime
+  validation and signing/notarization remain pending.
+- `npm audit` reports zero known vulnerabilities for the complete dependency tree.
+
+The Gmail tests use synthetic providers. No real OAuth token exchange, account
+connection, refresh-token renewal or observed incoming reply has been tested.
+The Phase 3 real-account acceptance criterion remains open; follow
+`docs/gmail-setup.md` before advancing the phase gate. Phases 4–8 are not complete.
+
+Current bounded ingestion is 100 tracked threads, latest 200 messages per thread,
+and 200,000 characters per message. Open in Gmail uses a connected-account subject
+search until a real direct thread link can be verified. The Gmail logo is Google's
+official product asset from `www.gstatic.com/images/branding/product/2x/gmail_48dp.png`.

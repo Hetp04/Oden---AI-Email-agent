@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Empty } from '../../components/Empty'
-import { useDemo } from '../../demo/store'
+import { useWorkspace } from '../../state/workspace'
 import type { Suggestion } from '../../../../shared/workspace'
 
 function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
   const [title, setTitle] = useState(suggestion.item.title)
-  const review = useDemo((state) => state.review)
+  const review = useWorkspace((state) => state.review)
   return (
     <article className="suggestion-card">
       <p className="eyebrow">Suggested new card · {suggestion.item.person}</p>
@@ -47,7 +47,7 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
 }
 
 export function Suggestions() {
-  const suggestions = useDemo((state) => state.suggestions)
+  const suggestions = useWorkspace((state) => state.suggestions)
   const pending = suggestions.filter(
     (suggestion) => suggestion.status === 'pending',
   )

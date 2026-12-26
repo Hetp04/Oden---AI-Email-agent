@@ -22,7 +22,13 @@ test('desktop starts with an isolated renderer and blocks unsafe capabilities', 
     ).toEqual({
       require: 'undefined',
       process: 'undefined',
-      bridgeKeys: ['platform', 'workspace'],
+      bridgeKeys: [
+        'platform',
+        'onWorkspaceChanged',
+        'onGmailStatus',
+        'gmail',
+        'workspace',
+      ],
     })
 
     const renderer = await app.evaluate(({ app }) =>
