@@ -74,7 +74,7 @@ export function ItemCard({
         {item.dueAt && (
           <span>
             <CalendarDays size={12} />
-            Due
+            Due{' '}
             {new Date(item.dueAt).toLocaleDateString([], {
               month: 'short',
               day: 'numeric',
