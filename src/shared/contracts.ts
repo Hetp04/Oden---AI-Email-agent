@@ -1,8 +1,29 @@
 import type { GmailStatus } from './gmail'
+import type { Application, JobsSnapshot } from './applications'
 import type { Item, Column } from './items'
 import type { Result, Workspace, WorkspaceChange } from './workspace'
 
 export interface DesktopApi {
+  jobs: {
+    get: () => Promise<Result<JobsSnapshot>>
+    initialize: () => Promise<Result<JobsSnapshot>>
+    save: (application: Application) => Promise<Result<JobsSnapshot>>
+    undo: () => Promise<Result<JobsSnapshot>>
+    draft: (id: string, body: string) => Promise<Result<JobsSnapshot>>
+    ask: (
+      prompt: string,
+      applicationId: string | null,
+    ) => Promise<Result<JobsSnapshot>>
+    configureAi: (config: {
+      enabled: boolean
+      model: string
+      key?: string
+    }) => Promise<Result<JobsSnapshot>>
+    clearChat: () => Promise<Result<JobsSnapshot>>
+    clear: () => Promise<Result<JobsSnapshot>>
+    export: () => Promise<Result<boolean>>
+    openUrl: (url: string) => Promise<Result<boolean>>
+  }
   readonly platform: 'desktop'
   onWorkspaceChanged: (
     listener: (change: WorkspaceChange) => void,

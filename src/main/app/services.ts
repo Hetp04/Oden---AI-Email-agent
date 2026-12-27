@@ -1,5 +1,13 @@
 import { BrowserWindow, dialog, powerMonitor, shell } from 'electron'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, stat, writeFile } from 'node:fs/promises'
+import { ApplicationRepository } from '../db/applications'
+import {
+  applicationSchema,
+  jobsSnapshotSchema,
+  aiConfigSchema,
+  askSchema,
+} from '../../shared/applications'
+import { askAssistant } from './job-assistant'
 import { join } from 'node:path'
 import { z } from 'zod'
 import { openDatabase } from '../db/database'
@@ -28,6 +36,9 @@ export function createServices(
     mail = new MailRepository(liveDb, encryption)
   let mode: 'demo' | 'live' = mail.setting('mode') === 'live' ? 'live' : 'demo'
   const repository = () => (mode === 'demo' ? demo : live)
+  const demoJobs = new ApplicationRepository(demoDb, encryption, 'demo')
+  const liveJobs = new ApplicationRepository(liveDb, encryption, 'live')
+  const jobs = () => (mode === 'demo' ? demoJobs : liveJobs)
   const broadcast = (channel: string, value: unknown) => {
     for (const window of BrowserWindow.getAllWindows())
       window.webContents.send(channel, value)
@@ -61,6 +72,69 @@ export function createServices(
     developmentUrl,
   )
   const handle = createHandlers(developmentUrl)
+  handle('jobs:get', z.undefined(), jobsSnapshotSchema, () => jobs().snapshot())
+  handle('jobs:initialize', z.undefined(), jobsSnapshotSchema, () =>
+    jobs().initialize(),
+  )
+  handle('jobs:save', applicationSchema, jobsSnapshotSchema, (app) =>
+    jobs().save(app),
+  )
+  handle('jobs:undo', z.undefined(), jobsSnapshotSchema, () => jobs().undo())
+  handle(
+    'jobs:draft',
+    z.object({ id: idSchema, body: z.string().max(50000) }),
+    jobsSnapshotSchema,
+    ({ id, body }) => jobs().draft(id, body),
+  )
+  handle(
+    'jobs:ask',
+    askSchema,
+    jobsSnapshotSchema,
+    ({ prompt, applicationId }) => askAssistant(jobs(), prompt, applicationId),
+  )
+  handle('jobs:ai', aiConfigSchema, jobsSnapshotSchema, (config) => {
+    const repo = jobs()
+    if (config.key) repo.mail.setSecret('ai-key', config.key)
+    repo.mail.setSetting('ai-enabled', String(config.enabled))
+    repo.mail.setSetting('ai-model', config.model)
+    return repo.snapshot()
+  })
+  handle('jobs:clearChat', z.undefined(), jobsSnapshotSchema, () =>
+    jobs().clearChat(),
+  )
+  handle('jobs:clear', z.undefined(), jobsSnapshotSchema, () => jobs().clear())
+  handle(
+    'jobs:url',
+    z.url().refine((url) => /^https?:\/\//.test(url)),
+    z.boolean(),
+    async (url) => {
+      await shell.openExternal(url)
+      return true
+    },
+  )
+  handle('jobs:export', z.undefined(), z.boolean(), async () => {
+    const snapshot = jobs().snapshot()
+    const result = await dialog.showSaveDialog({
+      title: 'Export applications',
+      defaultPath: 'loop-jobs-export.json',
+      filters: [{ name: 'JSON', extensions: ['json'] }],
+    })
+    if (result.canceled || !result.filePath) return false
+    await writeFile(
+      result.filePath,
+      JSON.stringify(
+        {
+          applications: snapshot.applications,
+          history: snapshot.history,
+          drafts: snapshot.drafts,
+        },
+        null,
+        2,
+      ),
+      { mode: 0o600 },
+    )
+    return true
+  })
   handle('workspace:live', z.undefined(), changeSchema, activateLive)
   handle('gmail:status', z.undefined(), gmailStatusSchema, () => gmail.status())
   async function configure(): Promise<void> {

@@ -6,7 +6,7 @@ export function openDatabase(path: string): Database.Database {
   db.pragma('foreign_keys = ON')
   db.pragma('busy_timeout = 5000')
   const version = db.pragma('user_version', { simple: true })
-  if (version !== 0 && version !== 1 && version !== 2 && version !== 3) {
+  if (![0, 1, 2, 3, 4].includes(Number(version))) {
     db.close()
     throw new Error('Unsupported database version')
   }
@@ -39,6 +39,15 @@ export function openDatabase(path: string): Database.Database {
       db.exec(
         'CREATE TABLE messages (id TEXT PRIMARY KEY, thread_id TEXT NOT NULL REFERENCES threads(id) ON DELETE CASCADE, sent_at TEXT NOT NULL, payload BLOB NOT NULL); CREATE INDEX messages_thread_date ON messages(thread_id,sent_at,id); PRAGMA user_version = 3;',
       )
+    })()
+  if (Number(version) < 4)
+    db.transaction(() => {
+      db.exec(`CREATE TABLE applications(id TEXT PRIMARY KEY,stage TEXT NOT NULL,archived INTEGER NOT NULL,updated_at TEXT NOT NULL,payload BLOB NOT NULL);
+      CREATE INDEX applications_board ON applications(archived,stage,updated_at);
+      CREATE TABLE application_events(id TEXT PRIMARY KEY,undone INTEGER NOT NULL DEFAULT 0,payload BLOB NOT NULL);
+      CREATE TABLE application_drafts(id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,payload BLOB NOT NULL);
+      CREATE TABLE assistant_messages(id TEXT PRIMARY KEY,payload BLOB NOT NULL);
+      PRAGMA user_version=4;`)
     })()
   return db
 }

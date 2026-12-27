@@ -1,4 +1,5 @@
 import { gmailStatusSchema } from '../shared/gmail'
+import { jobsSnapshotSchema } from '../shared/applications'
 import { contextBridge, ipcRenderer } from 'electron'
 import { z } from 'zod'
 import type { DesktopApi } from '../shared/contracts'
@@ -22,6 +23,20 @@ async function invoke<T>(
     .parse(await ipcRenderer.invoke(channel, input))
 }
 const api: DesktopApi = {
+  jobs: {
+    get: () => invoke('jobs:get', jobsSnapshotSchema),
+    initialize: () => invoke('jobs:initialize', jobsSnapshotSchema),
+    save: (application) => invoke('jobs:save', jobsSnapshotSchema, application),
+    undo: () => invoke('jobs:undo', jobsSnapshotSchema),
+    draft: (id, body) => invoke('jobs:draft', jobsSnapshotSchema, { id, body }),
+    ask: (prompt, applicationId) =>
+      invoke('jobs:ask', jobsSnapshotSchema, { prompt, applicationId }),
+    configureAi: (config) => invoke('jobs:ai', jobsSnapshotSchema, config),
+    clearChat: () => invoke('jobs:clearChat', jobsSnapshotSchema),
+    clear: () => invoke('jobs:clear', jobsSnapshotSchema),
+    export: () => invoke('jobs:export', z.boolean()),
+    openUrl: (url) => invoke('jobs:url', z.boolean(), url),
+  },
   platform: 'desktop',
   onWorkspaceChanged: (listener) => {
     const handler = (_event: unknown, raw: unknown) =>
