@@ -1,56 +1,53 @@
 import { useState } from 'react'
-import {
-  Calendar,
-  Hash,
-  Mail,
-  MessageSquare,
-  RefreshCw,
-  ShieldCheck,
-  SquareKanban,
-  Upload,
-} from 'lucide-react'
+import { RefreshCw, ShieldCheck, Upload } from 'lucide-react'
 import { useWorkspace } from '../../state/workspace'
 import { Modal } from '../../components/Modal'
+import { BrandIcon, type BrandKey } from '../../components/BrandIcons'
 import gmailLogo from '../../assets/gmail.png'
 
-const plannedApps = [
+const plannedApps: ReadonlyArray<{
+  brand: BrandKey
+  name: string
+  category: string
+  description: string
+}> = [
   {
+    brand: 'outlook',
     name: 'Outlook',
     category: 'Email',
     description: 'Track threads from Microsoft 365 and Outlook.com.',
-    icon: Mail,
   },
   {
+    brand: 'slack',
     name: 'Slack',
     category: 'Messaging',
     description: 'Follow commitments across channels and direct messages.',
-    icon: Hash,
   },
   {
+    brand: 'teams',
     name: 'Microsoft Teams',
     category: 'Messaging',
     description: 'Turn chat requests and mentions into trackable loops.',
-    icon: MessageSquare,
   },
   {
+    brand: 'apple-mail',
     name: 'Apple Mail',
     category: 'Email',
     description: 'Monitor selected conversations from macOS Mail.',
-    icon: Mail,
   },
   {
+    brand: 'google-calendar',
     name: 'Google Calendar',
     category: 'Calendar',
     description: 'Align follow-ups and due dates with your schedule.',
-    icon: Calendar,
   },
   {
+    brand: 'linear',
     name: 'Linear',
     category: 'Issues',
     description: 'Keep email requests linked to your tracked issues.',
-    icon: SquareKanban,
   },
-] as const
+]
 
 const stateLabels: Record<string, string> = {
   disconnected: 'Not connected',
@@ -71,7 +68,6 @@ export function Connections() {
   const cancel = useWorkspace((state) => state.cancel)
   const disconnect = useWorkspace((state) => state.disconnect)
   const check = useWorkspace((state) => state.check)
-  const live = useWorkspace((state) => state.live)
   const [confirm, setConfirm] = useState(false)
 
   const statusLabel = stateLabels[gmail.state] ?? gmail.state
@@ -81,20 +77,6 @@ export function Connections() {
 
   return (
     <div className="connections-page">
-      {mode === 'demo' && (
-        <div className="connections-banner">
-          <div className="connections-banner-text">
-            <strong>Viewing demo data</strong>
-            <span>
-              Connecting an account switches to your separate live workspace.
-            </span>
-          </div>
-          <button type="button" onClick={() => void live()}>
-            Open live workspace
-          </button>
-        </div>
-      )}
-
       <section className="connections-group" aria-label="Available connectors">
         <h2 className="connections-group-title">Available</h2>
         <article className="connector-card connector-card-featured">
@@ -219,11 +201,11 @@ export function Connections() {
           <span className="text-small muted">Planned integrations</span>
         </div>
         <div className="connector-grid">
-          {plannedApps.map(({ name, category, description, icon: Icon }) => (
+          {plannedApps.map(({ brand, name, category, description }) => (
             <article key={name} className="connector-card connector-card-muted">
               <div className="connector-header">
-                <span className="connector-icon" aria-hidden="true">
-                  <Icon size={18} />
+                <span className="connector-icon connector-icon-brand">
+                  <BrandIcon brand={brand} />
                 </span>
                 <div className="connector-identity">
                   <div className="connector-title-row">

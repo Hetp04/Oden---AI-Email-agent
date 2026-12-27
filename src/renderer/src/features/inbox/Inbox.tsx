@@ -15,97 +15,117 @@ export function Inbox() {
     openGmail = useWorkspace((state) => state.openGmail),
     listedIds = useWorkspace((state) => state.listedThreadIds)
   const [selected, setSelected] = useState(threads[0]?.id),
-    [query, setQuery] = useState('')
+    [query, setQuery] = useState(''),
+    [scope, setScope] = useState<'all' | 'tracked'>('all')
   const readThread = useWorkspace((state) => state.readThread)
   useEffect(() => {
     if (selected) void readThread(selected)
   }, [selected, readThread])
-  const thread = threads.find((entry) => entry.id === selected)
-  const filtered = threads.filter((entry) =>
+
+  const baseThreads = threads.filter((entry) =>
     mode === 'demo'
       ? `${entry.subject} ${entry.person}`
           .toLowerCase()
           .includes(query.toLowerCase())
       : !listedIds || listedIds.includes(entry.id),
   )
+  const trackedCount = baseThreads.filter((entry) => entry.tracked).length
+  const filtered =
+    scope === 'tracked'
+      ? baseThreads.filter((entry) => entry.tracked)
+      : baseThreads
+  const thread = threads.find((entry) => entry.id === selected)
+
   return (
     <>
       <form
-        className="toolbar"
+        className="toolbar inbox-toolbar"
         onSubmit={(event) => {
           event.preventDefault()
           if (mode === 'live') void list(query)
         }}
       >
+        <div className="inbox-scope-tabs" role="group" aria-label="Filter threads">
+          <button
+            type="button"
+            className={scope === 'all' ? 'selected' : ''}
+            onClick={() => setScope('all')}
+          >
+            All ({baseThreads.length})
+          </button>
+          <button
+            type="button"
+            className={scope === 'tracked' ? 'selected' : ''}
+            onClick={() => setScope('tracked')}
+          >
+            Tracked ({trackedCount})
+          </button>
+        </div>
         <label className="search">
-          <Search size={16} />
+          <Search size={15} />
           <input
             aria-label="Search conversations"
-            placeholder={
-              mode === 'demo' ? 'Search demo conversations' : 'Search Gmail'
-            }
+            placeholder="Search conversations"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </label>
         {mode === 'live' && (
           <button disabled={!gmail.connected || saving} type="submit">
-            <RefreshCw size={16} />
+            <RefreshCw size={15} />
             {saving ? 'Loading…' : 'Search / refresh'}
           </button>
         )}
-        <span className="muted text-small">
-          {mode === 'demo'
-            ? 'Demo fixtures · No live sync'
-            : gmail.lastChecked
-              ? `Last checked ${new Date(gmail.lastChecked).toLocaleTimeString()}`
-              : 'No successful check yet'}
-        </span>
       </form>
-      {mode === 'live' && (
-        <p className="view-note">
-          Only metadata is fetched here. Track a thread to download its
-          plain-text messages. AI is currently off.
-        </p>
-      )}
       <div className="inbox-layout">
         <div className="thread-list" aria-label="Conversations">
-          <div className="thread-list-heading">
-            Conversations<span>{filtered.length}</span>
-          </div>
           {filtered.length ? (
             filtered.map((entry) => (
-              <button
+              <div
                 key={entry.id}
-                className={`thread-row ${selected === entry.id ? 'selected' : ''}`}
-                onClick={() => setSelected(entry.id)}
+                className={`thread-item ${selected === entry.id ? 'selected' : ''}`}
               >
-                <div className="thread-person">
-                  <PersonAvatar name={entry.person} />
-                  <strong>{entry.person}</strong>
-                  {entry.tracked && (
-                    <span className="tracked-label">
-                      <Check size={12} />
-                      Tracked
-                    </span>
-                  )}
-                </div>
-                <p className="thread-subject">{entry.subject}</p>
-                <p className="thread-snippet">
-                  {entry.messages.at(-1)?.body ??
-                    'Select to view conversation details'}
-                </p>
-              </button>
+                <button
+                  type="button"
+                  className="thread-row"
+                  onClick={() => setSelected(entry.id)}
+                >
+                  <div className="thread-person">
+                    <PersonAvatar name={entry.person} size="sm" />
+                    <strong>{entry.person}</strong>
+                  </div>
+                  <p className="thread-subject">{entry.subject}</p>
+                  <p className="thread-snippet">
+                    {entry.messages.at(-1)?.body ?? 'Click to preview'}
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  className={`thread-track-toggle ${entry.tracked ? 'is-tracked' : ''}`}
+                  disabled={saving || (mode === 'live' && !gmail.connected)}
+                  aria-label={
+                    entry.tracked
+                      ? `Stop tracking ${entry.subject}`
+                      : `Track ${entry.subject}`
+                  }
+                  onClick={() => void track(entry.id)}
+                >
+                  {entry.tracked ? <Check size={12} /> : <Plus size={12} />}
+                  {entry.tracked ? 'Tracked' : 'Track'}
+                </button>
+              </div>
             ))
           ) : (
             <Empty
               title="No conversations"
               detail={
-                mode === 'demo'
-                  ? 'Try a different search.'
-                  : gmail.connected
-                    ? 'Search or refresh to load recent threads.'
-                    : 'Connect Gmail in Connections to choose threads.'
+                scope === 'tracked'
+                  ? 'Pick a conversation from All to track it.'
+                  : mode === 'demo'
+                    ? 'Try a different search.'
+                    : gmail.connected
+                      ? 'Search or refresh to load recent threads.'
+                      : 'Connect Gmail in Connections to choose threads.'
               }
             />
           )}
@@ -121,11 +141,12 @@ export function Inbox() {
               <header>
                 <span className="item-source">
                   <img src={gmailLogo} width={16} height={16} alt="" />
-                  Gmail conversation
+                  Gmail
                 </span>
                 <h2>{thread.subject}</h2>
                 <div className="action-row">
                   <button
+                    className={thread.tracked ? '' : 'primary'}
                     disabled={saving || (mode === 'live' && !gmail.connected)}
                     onClick={() => void track(thread.id)}
                   >
@@ -134,21 +155,16 @@ export function Inbox() {
                   </button>
                   {mode === 'live' && (
                     <button onClick={() => void openGmail(thread.id)}>
-                      Open Gmail search
+                      Open in Gmail
                     </button>
                   )}
                 </div>
               </header>
-              <p className="muted text-small">
-                {thread.tracked
-                  ? 'Tracked. Existing cards remain when tracking stops.'
-                  : 'Not tracked. Tracking fetches this conversation for local use.'}
-              </p>
               {thread.messages.map((message) => (
                 <article className="message" key={message.id}>
                   <header>
                     <span className="person-inline">
-                      <PersonAvatar name={message.sender} />
+                      <PersonAvatar name={message.sender} size="sm" />
                       <strong>{message.sender}</strong>
                     </span>
                     <time>{new Date(message.sentAt).toLocaleString()}</time>
@@ -161,12 +177,12 @@ export function Inbox() {
                   title={
                     thread.tracked
                       ? 'Messages unavailable'
-                      : 'Track to read messages'
+                      : 'Not tracked yet'
                   }
                   detail={
                     thread.tracked
                       ? 'The source may have been removed, or is not cached yet.'
-                      : 'Loop does not download unselected message bodies.'
+                      : 'Click Track conversation to fetch messages and watch for replies.'
                   }
                 />
               )}
@@ -174,7 +190,7 @@ export function Inbox() {
           ) : (
             <Empty
               title="Select a conversation"
-              detail="Read its messages and choose whether to track it."
+              detail="Pick which conversations you want Loop to track."
             />
           )}
         </section>

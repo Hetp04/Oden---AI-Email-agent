@@ -128,7 +128,7 @@ export function Board({
 
   return (
     <>
-      <div className="board-views">
+      <div className="board-controls">
         <div className="view-tabs" aria-label="Card view">
           <button
             aria-label="Show board"
@@ -136,7 +136,7 @@ export function Board({
             className={!list ? 'selected' : ''}
             onClick={() => setList(false)}
           >
-            <Columns3 size={16} />
+            <Columns3 size={15} />
             Board
           </button>
           <button
@@ -145,53 +145,55 @@ export function Board({
             className={list ? 'selected' : ''}
             onClick={() => setList(true)}
           >
-            <LayoutList size={16} />
+            <LayoutList size={15} />
             List
           </button>
         </div>
-        <span className="text-small muted">{filtered.length} cards</span>
-      </div>
-      <div className="toolbar board-toolbar">
-        <label className="search">
-          <Search size={16} />
-          <input
-            aria-label="Search cards"
-            placeholder="Search cards or people"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <select
-          aria-label="Filter owner"
-          value={owner}
-          onChange={(event) => setOwner(event.target.value)}
-        >
-          <option value="all">All owners</option>
-          <option value="me">Me</option>
-          <option value="them">Them</option>
-        </select>
-        <select
-          aria-label="Filter status"
-          value={visibility}
-          onChange={(event) => setVisibility(event.target.value)}
-        >
-          <option value="active">Active & done</option>
-          <option value="snoozed">Snoozed</option>
-          <option value="archived">Archived</option>
-        </select>
-        {(query || owner !== 'all' || visibility !== 'active') && (
-          <button
-            className="quiet"
-            onClick={() => {
-              setQuery('')
-              setOwner('all')
-              setVisibility('active')
-            }}
+        <div className="board-filters">
+          <label className="search">
+            <Search size={15} />
+            <input
+              aria-label="Search cards"
+              placeholder="Search cards or people"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <select
+            aria-label="Filter owner"
+            value={owner}
+            onChange={(event) => setOwner(event.target.value)}
           >
-            <X size={14} />
-            Clear filters
-          </button>
-        )}
+            <option value="all">All owners</option>
+            <option value="me">Me</option>
+            <option value="them">Them</option>
+          </select>
+          <select
+            aria-label="Filter status"
+            value={visibility}
+            onChange={(event) => setVisibility(event.target.value)}
+          >
+            <option value="active">Active & done</option>
+            <option value="snoozed">Snoozed</option>
+            <option value="archived">Archived</option>
+          </select>
+          {(query || owner !== 'all' || visibility !== 'active') && (
+            <button
+              className="quiet"
+              onClick={() => {
+                setQuery('')
+                setOwner('all')
+                setVisibility('active')
+              }}
+            >
+              <X size={14} />
+              Clear filters
+            </button>
+          )}
+          <span className="text-small muted board-count">
+            {filtered.length} {filtered.length === 1 ? 'card' : 'cards'}
+          </span>
+        </div>
       </div>
       {!filtered.length ? (
         <Empty

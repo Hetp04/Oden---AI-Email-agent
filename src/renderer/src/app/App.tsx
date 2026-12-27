@@ -243,7 +243,6 @@ export function App() {
             Workspace <ChevronRight size={13} /> <strong>{screen}</strong>
           </span>
           <div className="titlebar-end">
-            {mode === 'demo' && <span className="demo-label">Demo mode</span>}
             <button
               className="quiet"
               onClick={() => void undo()}
