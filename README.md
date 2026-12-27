@@ -1,6 +1,6 @@
-# Loop
+# Loop Jobs
 
-A macOS desktop action inbox, built with Electron, React and TypeScript.
+A macOS desktop job application tracker with a Kanban board, connected recruiter-message inbox and in-app assistant, built with Electron, React and TypeScript.
 The authoritative specification is [docs/requirements.md](docs/requirements.md).
 
 ## Development
@@ -29,17 +29,18 @@ the menu bar/background option belongs to Phase 7.
 
 ## Current scope
 
-Phases 0–2 supply the secure desktop foundation, interactive interface and persistent
-local workspaces. The Phase 3 implementation adds Google Desktop OAuth, selected-thread
-Gmail reading, paginated search, incremental history sync, reconnect and retry handling.
-See [Gmail setup](docs/gmail-setup.md) for the local configuration and test-account walkthrough.
-The real-account acceptance test remains pending; no real mailbox has been accessed.
+The product specification now describes **Loop Jobs V1**: a five-column application board
+(`Saved`, `Applied`, `Interviewing`, `Offer`, `Closed`), an Inbox that groups recruiter
+messages by application, application detail views and an in-app assistant. The product
+does not use a Chrome extension, iMessage, a new phone number or automatic job
+applications. See [docs/requirements.md](docs/requirements.md) and
+[docs/ui-design-requirements.md](docs/ui-design-requirements.md) for the complete target.
 
-Try demo mode to create/edit/move/snooze/complete/archive cards, review synthetic
-suggestions, write local drafts and undo local actions. Demo and live data are
-stored separately in encrypted SQLite workspaces under Electron userData.
-AI extraction, live status suggestions, sending, notifications and menu bar support
-remain later phases. There are no production AI calls or mail sends in this build.
+The current codebase still contains the previous Loop action-inbox implementation and
+its Gmail/demo workflows. It is a foundation for the V1 migration, not proof that the
+new Loop Jobs feature set is complete. Demo and live data remain separate encrypted
+SQLite workspaces. No production AI calls or real mail sends are claimed until their
+phase acceptance criteria are completed.
 Unsigned development packages build for Intel and Apple silicon; only Intel runtime
 loading has been verified on this development machine.
 

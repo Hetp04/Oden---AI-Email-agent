@@ -1,7 +1,8 @@
-# Gmail development setup
+# Gmail development setup for Loop Jobs
 
-Loop currently implements Gmail reading. AI analysis and email sending are not
-enabled. Use a test Gmail account for this walkthrough.
+Loop Jobs currently implements Gmail reading. This setup supports the V1 Inbox and
+application-message linking work; AI analysis and email sending are not enabled.
+Use a test Gmail account for this walkthrough.
 
 ## Configure Google locally
 
@@ -23,9 +24,10 @@ are encrypted locally with a key wrapped by macOS safeStorage.
 
 ## Observe the Phase 3 acceptance test
 
-1. Open **Inbox**, refresh the list and select a test conversation. Before tracking,
-   the list contains metadata; Loop does not request its body.
-2. Click **Track thread**. Confirm that the original messages appear as plain text.
+1. Open **Inbox**, refresh the list and select a test conversation. Before linking,
+   the list contains metadata; Loop Jobs does not request its body.
+2. Click **Create application** or **Link application**. Confirm that the original
+   messages appear as plain text in the application timeline.
 3. From another test account, manually reply to that conversation in Gmail.
 4. Keep Loop running. Click **Check now**, or wait for the next successful two-minute
    check. Verify the exact new message appears in the tracked conversation.
@@ -48,8 +50,9 @@ test has yet been run. Loop never sends mail during this walkthrough.
   link has not been verified on a real account and is not presented as one.
 - Disconnect removes saved tokens and attempts revocation. If Google is unreachable,
   local disconnection still takes effect and the UI reports the network failure.
-- AI, sending, notifications, full local-data deletion and menu bar settings remain
-  unfinished. The implementation is a development build, not a public release.
+- AI assistant actions, sending, notifications, full local-data deletion and menu
+  bar settings remain unfinished. The implementation is a development build, not a
+  public release.
 
 The repository requires phase acceptance checks before starting the next phase.
 The next unmet check is observing a real reply with the locally configured test account.

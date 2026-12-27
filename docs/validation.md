@@ -1,5 +1,30 @@
 # Implementation validation
 
+## Product pivot — December 27, 2026
+
+The product specification now targets **Loop Jobs V1**, a standalone job application
+tracker. The authoritative target is in `docs/requirements.md` and
+`docs/ui-design-requirements.md`.
+
+The V1 target changes the product vocabulary and primary workflow:
+
+- The primary record becomes an **application** rather than a generic commitment.
+- The primary board has exactly five columns: **Saved, Applied, Interviewing, Offer,
+  Closed**.
+- Recruiter email is grouped in a central Inbox and linked to an application.
+- Assistant is an in-app chat for questions, proposals and drafts; it is not iMessage,
+  WhatsApp, a phone number or a second email identity.
+- The user still applies on external job sites. There is no Chrome extension, browser
+  autofill or automatic application submission in V1.
+- Message-derived changes remain reviewable and sending remains an explicit user action.
+
+The validation entries below record the previous Loop foundation and are historical
+evidence for the secure Electron, SQLite, demo and Gmail work. They do not mean that
+the Loop Jobs V1 experience is implemented. The migration must add new acceptance
+coverage for application creation, the five-column board, application/message linking,
+Inbox grouping, assistant review cards and recruiter reply handling before V1 is
+considered complete.
+
 ## Phase 0 — Foundation
 
 Verified on this Intel macOS development machine, December 26, 2026:

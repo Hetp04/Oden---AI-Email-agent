@@ -1,205 +1,247 @@
-# Loop — UI and design requirements
+# Loop Jobs — UI and design requirements
 
-Version 1.1 · Working name · Companion to docs/requirements.md
+**Version:** 2.0 · December 27, 2026
+**Companion to:** `docs/requirements.md`
+**Scope:** V1 prototype for a standalone job application tracker with a Kanban board, central recruiter-message inbox and in-app assistant.
 
-## 1. Product and visual direction
+## 1. Experience direction
 
-Loop is a Mac desktop workspace for tracking requests and commitments in selected Gmail threads. It helps users see what needs their attention, what they are waiting for, and when to follow up. The interface must feel calm, precise and practical during a full workday. Take broad inspiration from the simplicity, neutral surfaces and clear hierarchy associated with Notion and ChatGPT, while creating Loop's own original interface. Do not reproduce their proprietary layouts, exact components or branding.
+Loop Jobs should feel like a calm, high-quality desktop utility for a stressful process. It is a focused system for knowing where applications stand and what message needs attention. Take broad inspiration from Notion's clarity, Apple's native desktop hierarchy and OpenAI's restrained product surfaces, while using original layouts, copy and components.
 
-The interface should feel like a well-made desktop utility: quiet chrome, useful density, readable typography, intuitive controls, responsive transitions and clear information. Avoid generic AI dashboard aesthetics: no purple gradients, decorative sparkles, oversized headings, unnecessary statistics, marketing copy, large empty cards, stock illustrations or elaborate shadows. AI is a capability, not the visual identity.
+The interface is **board-first and message-aware**:
 
-Prototype scope: one user, one Gmail account, chosen threads, on-device data and a remote AI provider with consent. Outlook, Slack, Teams, iMessage, multi-account and agents are future capabilities. Do not show them as functioning, connected or available to connect in the prototype. Follow docs/requirements.md for functionality, security, scheduling and phase boundaries when this document is less specific.
+- Applications is the primary destination.
+- Inbox groups real Gmail/Outlook messages by application.
+- Assistant is an in-app chat for questions, drafts and approved updates.
+- The board remains the visual source of truth; Inbox and Assistant provide context and actions.
 
-## 2. Brand and tone
+Do not design this as a generic AI dashboard, sales CRM, job-board marketplace, interview-prep suite or email replacement. Do not use purple gradients, decorative sparkle icons, fake metrics, large empty hero panels, stock illustrations or unimplemented provider logos.
 
-Working name: Loop. Use a simple wordmark, set in the same system font with semibold weight. The app icon should be a distinctive, simple loop symbol designed for small sizes; avoid adopting another product's logo. Do not hard-code the name in business logic. Use recognizable official Gmail artwork where available and permitted; use Lucide icons consistently for interface actions. Provider icon assets must come from an official source and follow applicable brand guidelines; do not approximate other services with emoji.
+V1 is a local macOS desktop prototype. It has no Chrome extension, iMessage interface, WhatsApp interface, phone number, browser autofill or automatic application submission.
 
-Voice: direct, calm, human and concise. Use verbs that describe the user's action. Examples: “Track thread”, “Review suggestion”, “Save draft”, “Send reply”, “Reconnect Gmail”. Avoid “AI-powered magic”, jokes about bugs, vague “all caught up” claims when sync is failing, and exclamation marks as a substitute for meaningful feedback. Never claim data is entirely local when email content is sent to an AI provider.
+## 2. Brand, language and voice
 
-## 3. Color system
+Working name: **Loop Jobs**. Use the existing Loop wordmark treatment with a simple loop mark; do not copy another product's logo. The word “Loop Jobs” should appear in the app shell and onboarding, while business logic uses stable IDs rather than hard-coded display strings.
 
-Light mode is the prototype default. Colors are design tokens, not literal values repeated in components. Primary means Loop's ink/primary action; secondary means subdued controls and information. A restrained blue is reserved for focus, links and selection, not a dominant brand wash.
+Voice is concise, calm and specific:
 
-| Semantic token         | Hex       | Use                                                  |
-| ---------------------- | --------- | ---------------------------------------------------- |
-| `canvas`               | `#F7F7F5` | Overall application background                       |
-| `sidebar`              | `#F7F7F5` | Navigation surface                                   |
-| `surface`              | `#FFFFFF` | Cards, inputs, panels, dialogs                       |
-| `surface-muted`        | `#F6F6F4` | Board columns and grouped surfaces                   |
-| `surface-hover`        | `#ECEDEB` | Neutral hover backgrounds                            |
-| `surface-selected`     | `#E9EDF3` | Selected row/card, paired with border or indicator   |
-| `border`               | `#DDDFDC` | Standard visible dividers and controls               |
-| `border-subtle`        | `#E9EAE7` | Low emphasis separators                              |
-| `text-primary`         | `#252525` | Primary content and headers                          |
-| `text-secondary`       | `#575754` | Supporting content and metadata                      |
-| `text-muted`           | `#6B6B66` | Tertiary labels, only where contrast permits         |
-| `action-primary`       | `#262626` | Primary button fill with white label                 |
-| `action-primary-hover` | `#39423C` | Primary button hover                                 |
-| `accent`               | `#315F9B` | Links, active focus indicator, selected control text |
-| `accent-soft`          | `#E7EEF8` | Subtle selection or informational background         |
-| `success`              | `#246B42` | Completed/success text and icon                      |
-| `success-soft`         | `#E9F4ED` | Success background                                   |
-| `warning`              | `#805114` | Due soon, uncertain status text                      |
-| `warning-soft`         | `#FCF2DF` | Warning background                                   |
-| `danger`               | `#A5302D` | Destructive and error text                           |
-| `danger-soft`          | `#FAECEA` | Error background                                     |
-| `focus-ring`           | `#315F9B` | 2 px visible keyboard focus                          |
+- “Add application”
+- “Needs your reply”
+- “Waiting for recruiter”
+- “Draft follow-up”
+- “Open in Gmail”
+- “Review change”
+- “Nothing due today”
 
-Use colors to support meaning alongside text and icons. All normal text must meet at least 4.5:1 contrast; large text and meaningful UI boundaries at least 3:1. Verify actual foreground/background combinations using automated contrast checks, including badges, disabled affordances and focus against adjacent surfaces. Do not rely on color as the only status indicator. Disabled text must remain legible; use an explanation when a disabled control cannot be acted on.
+Avoid “AI magic,” “crush your job search,” “all caught up” when sync failed, exclamation marks, unexplained confidence scores and copy that suggests Loop applied on the user's behalf.
 
-Optional dark mode is future scope. Use semantic tokens so a later theme can be introduced without changing components. Do not ship a nonfunctional theme toggle.
+## 3. App shell and navigation
 
-## 4. Typography, sizing and spacing
+Use a native-feeling Electron window with macOS traffic lights, a 64 px titlebar/drag region and a minimum usable size of 800×600. Initial target is 1440×900. Persist window size and recover an off-screen window. All interactive controls must be outside the drag region.
 
-Font stack: `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. Use the system UI font, not a network-loaded font. Use tabular numerals for timestamps and counts where useful. Avoid tightly tracked or decorative typography.
+Sidebar order:
 
-| Role                | Size / line height | Weight  |
-| ------------------- | ------------------ | ------- |
-| Page heading        | 24 / 30 px         | 600     |
-| Section heading     | 16 / 22 px         | 600     |
-| Card title          | 14 / 20 px         | 600     |
-| Body and controls   | 14 / 20 px         | 400–500 |
-| Supporting metadata | 12 / 17 px         | 400–500 |
-| Small labels        | 12 / 16 px         | 500–600 |
+1. Loop Jobs wordmark.
+2. **Overview**
+3. **Applications**
+4. **Inbox** with a real unread/action count when available.
+5. **Assistant**
+6. A divider.
+7. **Connections**
+8. **Settings**
 
-Use a 4 px spacing base: 4, 8, 12, 16, 24, 32, 48. Page padding 32 px on roomy windows, 20–24 px when narrow. Sidebar 220–240 px; navigation row height 36 px. Header height 56–64 px with space for native traffic lights. Buttons and text fields: minimum 36 px height; target 40 px for primary controls. Icons: 16 px standard, 18 px navigation; 1.75–2 px stroke. Use 6 px radius on small controls, 8 px cards, 12 px dialogs. A subtle 1 px border is preferred to a shadow; floating dialogs may use a soft, restrained shadow. Support increased text size and avoid fixed heights that clip text.
+Do not show Calendar, interview-prep, analytics, automations or future providers as primary V1 destinations. An interview date belongs to an application and may be stored locally; a full calendar integration is later.
 
-## 5. App shell and navigation
+The selected navigation item uses a quiet neutral surface, a clear text/icon state and visible keyboard focus. The content header contains the page title, a contextual search or filter control and no more than one primary action. Use a collapsible sidebar or icon navigation at narrow widths without hiding labels from assistive technology.
 
-Use a native-feeling Electron window with macOS traffic lights and a 64 px titlebar/drag region. Reserve the traffic-light area and mark all interactive regions as no-drag. Support resize, minimize, maximize, full screen and standard Cmd+W behavior. Initial size 1440 × 900; minimum 800 × 600. Restore previous size/position on reopen with off-screen recovery. At narrow sizes, collapse the sidebar to icons or a navigation drawer; prevent accidental clipping.
+## 4. Design tokens
 
-Sidebar, top to bottom: Loop wordmark; account label if connected; Today; Inbox; Board; Suggestions with real count; a divider; Automations; Connections; Settings. Current destination has a soft neutral selected background and a clear indicator. Show actual sync/connection state in the relevant screen, not a decorative live badge. The top content toolbar holds the current screen title, contextual search/filter, and a single primary action where appropriate. Keep persistent nav and keyboard focus stable across view changes.
+Define semantic CSS variables once and consume them from components. Do not repeat arbitrary color literals.
 
-## 6. Component specifications
+| Token              | Value     | Use                                   |
+| ------------------ | --------- | ------------------------------------- |
+| `canvas`           | `#F7F7F5` | App background                        |
+| `surface`          | `#FFFFFF` | Cards, panels and inputs              |
+| `surface-muted`    | `#F3F3F0` | Board column bodies and grouped areas |
+| `surface-header`   | `#ECECE9` | Board column headers                  |
+| `surface-hover`    | `#ECEDEB` | Hover background                      |
+| `surface-selected` | `#E8EDF5` | Selected rows/cards                   |
+| `border`           | `#D9DCD8` | Visible borders and dividers          |
+| `border-subtle`    | `#E8E9E6` | Low-emphasis separators               |
+| `text-primary`     | `#242424` | Titles and essential content          |
+| `text-secondary`   | `#555650` | Supporting content                    |
+| `text-muted`       | `#6B6C66` | Tertiary text where contrast passes   |
+| `action-primary`   | `#292929` | Primary button                        |
+| `accent`           | `#315F9B` | Focus, links and selected controls    |
+| `accent-soft`      | `#E7EEF8` | Informational state                   |
+| `success`          | `#246B42` | Offer/sent/completed meaning          |
+| `success-soft`     | `#E9F4ED` | Success background                    |
+| `warning`          | `#805114` | Follow-up attention                   |
+| `warning-soft`     | `#FCF2DF` | Follow-up background                  |
+| `danger`           | `#A5302D` | Errors and destructive actions        |
+| `danger-soft`      | `#FAECEA` | Error background                      |
+| `focus-ring`       | `#315F9B` | 2 px keyboard ring                    |
+
+Color must never be the only status signal. Every state also has text, an icon or a position. Normal text targets 4.5:1 contrast; boundaries and large text target 3:1. Verify disabled controls and state pills against every surface.
+
+## 5. Typography, spacing and controls
+
+Use `-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`. Use a 4 px spacing base: 4, 8, 12, 16, 24, 32, 48.
+
+| Role          | Size/line height | Weight  |
+| ------------- | ---------------- | ------- |
+| Page title    | 24/30            | 600     |
+| Section title | 16/22            | 600     |
+| Card title    | 14/20            | 600     |
+| Body/control  | 14/20            | 400–500 |
+| Metadata      | 12/17            | 400–500 |
+| Label         | 12/16            | 600     |
+
+Use 32 px page padding on roomy windows and 20–24 px at narrow widths. Sidebar width is 224 px. Standard control height is 36 px; primary controls target 40 px. Use 8 px card radius, 6 px small-control radius and 12 px dialog radius. Prefer a 1 px border over a shadow. Respect larger text and reduced-motion settings.
+
+## 6. Component rules
 
 ### Buttons
 
-Primary: dark ink fill, white label, 8 px radius; one primary action per local region. Secondary: white fill, neutral border, ink label. Tertiary: transparent, for lower-priority actions. Destructive: red text or red confirmation button only in destructive confirmation dialogs. States: default, hover, pressed, focus-visible, disabled and loading. Show progress on asynchronous operations and preserve button width. Never signal success before the action succeeds.
+Use one primary action per local region. Primary buttons are dark with white labels; secondary buttons have a white surface and visible border; tertiary buttons are text/icon actions. Every button has default, hover, pressed, focus-visible, disabled and loading states. Async controls preserve their width and do not claim success before completion.
 
-### Inputs and selectors
+### Inputs
 
-White surface, visible neutral border, label above or adjacent, 8 px radius, focus ring outside border. Provide placeholder only as an example, not a replacement for labels. Error message below the field plus error icon and accessible announcement. Password-style API key field is masked, includes show/hide and replace controls; never reveal a previously saved key. Text area preserves line breaks; predictable resize. Dates display in local time and expose timezone context where ambiguity matters.
+Labels are visible. Placeholders are examples only. Inputs have a white surface, visible border, 8 px radius, focus ring and clear error text. Dates display in the user's local time zone. Long text fields preserve line breaks. Password/key fields mask saved values and never echo secrets into logs or the UI.
+
+### Status pills
+
+Pills are text-first and compact. Use stage text (`Saved`, `Applied`, `Interviewing`, `Offer`, `Closed`) and action text (`Needs your reply`, `Waiting 6 days`, `New message`, `Follow up Friday`). Pills are not interactive unless their name, focus and keyboard behavior make that explicit.
 
 ### Cards
 
-Board cards: compact white surface, subtle border, 12–16 px padding, 8 px vertical separation. Content hierarchy: title, short context, then person/source/due metadata. Use Gmail logo and sender/recipient name where meaningful. Show due and follow-up separately, never imply a follow-up check is an actual promised deadline. Hover reveals a subtle border and accessible overflow menu; keyboard focus shows ring. On selection, selected state stays visible independent of hover. Avoid shadows on all cards and avoid excessive badges. Card actions include Open details, Move, Snooze, Complete/Reopen and Delete; all have keyboard equivalents.
+Cards are white with a subtle border, 12–16 px padding and 8–12 px radius. Hover changes the border/surface quietly; focus has a 2 px ring. Do not show a permanent drag handle. The overflow menu contains Open, Move, Edit, Archive and other supported actions. Use real provider artwork only for a connected provider; use initials or a generic person icon when no photo exists.
 
-### Status labels
+### Detail inspector
 
-Use text-first compact pills: Needs my action, Waiting on them, Follow up, Done, Snoozed, Suggestion. No color-only distinctions. Success is muted green, attention amber, urgent overdue may use restrained red. A status pill is not an interactive control unless explicitly labeled and keyboard-operable.
+On wide windows, open a 440–520 px right-side inspector without navigating away from the board. On narrow windows, use a full-width detail route or overlay. Trap focus in dialogs, restore it to the trigger and support Escape. Keep the header, primary action and close control visible while the body scrolls.
 
-### Dialogs, panels and toasts
+## 7. Screen requirements
 
-Detail inspector appears on the right at 420–520 px on wide windows; use full-width overlay or dedicated view on narrower windows. Maintain clear close control, Escape support, focus management and scrollable content. Confirmation dialogs use a title, consequence, clear primary and Cancel. Do not offer a misleading undo for sent email or irreversible deletion. Toasts are short and contextual; provide Undo only for supported local actions. Persist errors requiring action in the relevant view, not just a transient toast.
+### 7.1 Overview
 
-### Menus, tooltips and tabs
+Header: “Overview” plus the local date. Show four compact sections derived from real data:
 
-Menus use consistent spacing and grouping, keyboard arrows and Escape, with destructive action separated. Tooltips explain icon-only actions but are not their sole accessible name. Tabs clearly distinguish selected, hover and focus states. Filter controls display active filters and a way to clear them.
+- **Needs your reply** — messages/questions requiring user response.
+- **Waiting on them** — submitted applications or replies with no expected response yet.
+- **Follow-ups due** — local follow-up dates due today or overdue.
+- **Recent messages** — newly linked recruiter messages.
 
-## 7. Screen-by-screen requirements
+Each row includes company, role, recruiter, short reason, timestamp and Open action. Do not show invented totals or generic productivity scores. Empty state says “Nothing needs attention today” only when sync is healthy; a sync error appears separately.
 
-### 7.1 Onboarding
+### 7.2 Applications board
 
-A centered, compact setup window with a visible progress indicator: Welcome → Connect Gmail → Choose threads → AI analysis → Ready. Each step can be revisited; Do this later is available wherever feasible. Explain that selected thread content is sent to Anthropic only after consent, while Loop stores its own data locally. Clarify that Gmail permission technically grants access beyond selected threads, though Loop processes only selected ones. Provide “Try demo mode” and label demo mode when active. Sign-in opens the system browser; show waiting, cancel, success, declined, expired and retry states. Ready links to Inbox and Board. Do not ask for a Gmail password in Loop.
+The board is the primary V1 screen. Header controls are: Add application, search, filters and Board/List view.
 
-### 7.2 Today
+Columns, in order:
 
-Header “Today” and local date. Left/main region: Due today, Follow up, Upcoming, each with compact actionable rows; right column on wide windows: recent changes and drafts requiring review. Each row shows title, person, source, due/follow-up date and status, with Complete, Snooze and Open details. A summary count must derive from current data. At narrow widths stack sections. Empty state: “Nothing due today” and a quiet link to Board; if offline or sync failed, say so separately.
+1. **Saved**
+2. **Applied**
+3. **Interviewing**
+4. **Offer**
+5. **Closed**
 
-### 7.3 Inbox / thread picker
+Each column is a quiet stack with a slightly darker header and light body. Header contains the stage name and live count. Column bodies have a reasonable minimum drop area and grow with content; they do not become huge empty gray panels.
 
-Header “Inbox”, search, refresh and sync timestamp; display list of recent Gmail threads (subject, participants, snippet if available, date, tracking state). Fetch bounded/paginated lists. Selecting a row opens a conversation preview with plain text, sender, date and Track thread / Stop tracking / Open in Gmail. Explain exactly what tracking does. Track is a user action: do not create cards from arbitrary unselected mail. Empty, loading, no search match, offline, reconnect and permission states are required. Never render email HTML, remote images or hidden tracking pixels.
+Card layout:
 
-### 7.4 Board and list
+```text
+Product Designer
+Northstar
+Jamie Park · Recruiter
+Applied Jan 20 · Remote
+Needs your reply
+```
 
-Four columns in order: Needs my action, Waiting on them, Follow up, Done. Column header contains text and live count; columns use a muted surface and show meaningful empty states. Provide search, clearable filters and Board/List view switch. Cards drag between columns and also expose Move to menu and keyboard-accessible controls. If a move changes owner or follow-up time, preview/confirm the actual change. Manual create/edit forms include title, person, owner, due date and optional thread; user can edit, snooze, complete, reopen, archive and undo. Show Snoozed through a filter, not as a fifth board column. On narrow windows use horizontal scrolling for columns with visible affordance; preserve a usable list option.
+The card may show a small message icon, `New message`, `Waiting 6 days` or `Follow up Friday`. Full thread content never appears on the card. Clicking anywhere on the card opens detail. Dragging moves the local stage; the Move menu and keyboard controls provide the same action. Drag targets are announced and visibly highlighted. A local move offers Undo; provider send actions never promise undo.
 
-### 7.5 Suggestions
+List view is a semantic table alternative with columns: role, company, stage, recruiter, last message, next action and updated date. It supports keyboard navigation and the same filters.
 
-Show proposed cards and changes in a review queue. Each row shows action, target item if applicable, sender, date, exact source evidence and a brief reason. Provide side-by-side current/proposed values for status/date changes, and Approve, Edit and Reject. For completion, evidence must show the specific outcome; a generic reply is insufficient. Show stale suggestions distinctly with Refresh/Review; preserve manual edits. Confidence is optional secondary metadata, not a guarantee. Empty state “No suggestions to review”; loading/error states remain explicit. No automatic action initially.
+### 7.3 Application detail
 
-### 7.6 Item detail
+Header: role, company, stage pill, source link and Open in Gmail when a thread exists.
 
-Header with title, status and more menu. Properties: owner, person, source, promised deadline, next follow-up, snoozed-until and creation date when relevant. Main area: reason/evidence linked to the original message, related conversation in chronological order as plain text, activity history and editable draft. In a thread with multiple tracked requests, show related items and their independent statuses. Actions: edit, move, snooze, mark done/reopen, archive, draft reply and open in Gmail. Clearly identify old data or unavailable evidence. Avoid asserting completion merely because a reply arrived.
+Properties section: recruiter, location/work mode, date applied, salary text, job URL, resume label and next action.
 
-### 7.7 Reply composer
+Conversation section: chronological plain-text messages grouped by the connected provider, with sender, timestamp, subject and source link. Never render untrusted email HTML or remote images.
 
-Opening a draft presents From, To, subject, reply target, editable multiline body and source context. Use a separate, explicit “Review and send” then “Send reply” confirmation with recipient, subject and final text; any edit invalidates confirmation. Display clear progress, sent state, definite failure and uncertain-send state. Disable repeated clicks while sending. For uncertain delivery, show “Delivery could not be confirmed” with Check sent mail / Open Gmail; do not imply that retry is safe. Drafts are local and the assistant can generate a draft only after consent. No reply-all or attachments in this prototype.
+Activity section: application created, stage moves, linked messages, follow-up changes, draft creation and send result.
 
-### 7.8 Automations
+Actions: Edit, Move, Archive, Restore, Set follow-up, Complete/close, Draft reply, Open original. An application can be useful without a linked message.
 
-Present only implemented settings: Gmail check interval, default follow-up delay, review suggestions and reminders. Clearly show “Checks while Loop is running”; changing a setting requires Save where appropriate. Initially all AI changes go to review. Do not show an autonomous rule builder, agent runs, or auto-send control as functional prototype features. Future concepts can be described in documentation without disabled marketing clutter in the app.
+### 7.4 Inbox
 
-### 7.9 Connections
+Inbox is a conversation list/detail layout. The list shows company, role, recruiter, latest subject/preview, message time and one action state. It must never resemble an independent chat network.
 
-Gmail account row with brand icon, account address, connection status, granted capabilities, last successful check and actions Reconnect, Check now, Disconnect. Explain read access and sending authorization separately; request sending when first needed. Distinguish revoked, expired and offline states. Disconnect confirmation explains whether local data will remain and offers a separate clear-data action. Additional services remain outside prototype navigation and cannot be displayed as connected.
+The detail view contains the real provider conversation, linked application summary and actions: Create application, Link application, Unlink, Open application, Draft reply and Open in Gmail. Search and pagination are visible. Show last sync time and Check now.
 
-### 7.10 Settings and privacy
+Action states:
 
-Sections: General (launch at login, menu bar preference when implemented), AI (provider, model, masked key and consent), Sync (interval/status), Notifications (permission, due/follow-up toggles), Data (local storage description, delete data) and About. State plainly that tracked message content is sent to Anthropic for enabled AI features, and show access/retention details only when verified. Test key without logging it; never show a fictitious success. Delete-all confirmation lists what is removed from this Mac and says Gmail messages remain unchanged; do not promise deletion from external systems. Password fields, permission errors and reconnect options must be usable with keyboard and screen readers.
+- Needs your reply
+- Waiting on them
+- New message
+- No current action
 
-### 7.11 Menu bar and notifications
+These are filters and labels, not board columns.
 
-When enabled and application is running, menu-bar popover shows Loop, a short list of due items with title and status, Open Loop and Quit. Opening a notification navigates to the correct item. Show actual reminder status; no scheduled or background claims after the app quits. Keep controls large enough to click and preserve focus.
+### 7.5 Assistant
+
+Assistant is a normal in-app chat panel with message bubbles kept visually quiet and close to the app's surfaces. It includes a prompt field with examples such as “Who needs a follow-up?” and “Show my applications waiting for a reply.”
+
+Assistant messages must identify the applications and source messages used. Action responses use an inline review card with proposed change, source evidence and buttons: Review, Edit, Approve and Reject. Draft replies show recipient, subject and source before they can enter the composer. No assistant action sends, applies or changes a critical record without explicit approval.
+
+### 7.6 Reply composer
+
+The composer is a local draft editor, not a new inbox. Show From account, To recipient, subject, source thread and body. The final review step repeats the recipient, subject and complete body. Send is a distinct final button. During sending disable repeat clicks. Show sent, failed and uncertain delivery states; uncertain delivery offers Check sent mail and Open Gmail rather than claiming failure or success.
+
+### 7.7 Add/edit application
+
+Required: company and role. Optional: job URL, location/work mode, salary, recruiter, recruiter email, source, date saved, date applied, resume label, notes, stage and follow-up. The form can be opened from the board, Inbox or Assistant. Validation is inline and preserves entered data after errors. Save returns to the originating surface and focuses the new card or row.
+
+### 7.8 Connections and Settings
+
+Connections shows Gmail with account, capabilities, last sync, Check now, Reconnect and Disconnect. Separate read and send permission explanations. Future providers are not shown as usable V1 connections.
+
+Settings includes AI consent/key if enabled, sync status, notification preferences, local data deletion/export, demo/live workspace state and About. Delete-local-data explains that Gmail messages are unchanged. Never show a fictitious connected or successful state.
 
 ## 8. Interaction and state requirements
 
-- Loading: skeletons reflect the actual expected layout; use subtle animation with reduced-motion support. Avoid fake progress percentages.
-- Empty: one clear line and a next action; never invent tasks or claim all work is complete when disconnected.
-- Error: describe the issue, preserve user input, give Retry or Reconnect when appropriate, and identify the last successful sync.
-- Offline: retain access to cached cards; label unavailable Gmail/AI actions; retry safely after connection returns.
-- AI: label suggestions as suggestions and show evidence. Confirm before sending. A confidence percentage is not proof of correctness.
-- Delete/undo: archive offers time-limited undo; deletion of all local data requires explicit confirmation. Sent mail cannot be undone by an app toast.
-- Drag: pointer, keyboard and menu alternatives; indicate valid targets and announce resulting move. Do not rely on drag alone.
-- Motion: 120–180 ms for small hover/panel transitions, no springy bounce; respect system reduced-motion settings. Never delay an action just to play an animation.
-- Save state: show Saving, Saved or failed inline where needed; no misleading optimistic success for network sends. Resolve local write errors and roll back optimistic UI.
+- **Loading:** layout-matching skeletons; no fake progress percentages.
+- **Empty:** one clear sentence and a next action.
+- **Error:** plain explanation, preserved input, Retry/Reconnect and last successful sync when relevant.
+- **Offline:** cached applications remain usable; provider and assistant actions are labelled unavailable.
+- **Sync:** show syncing, synced time, paused, authorization expired and rate-limited states.
+- **Save:** local edits show Saved or failed; network sends show accurate in-progress/result state.
+- **Undo:** only local stage/archive/edit actions support Undo; sent email does not.
+- **Drag:** pointer, keyboard and Move menu alternatives; never rely on drag alone.
+- **Motion:** 120–180 ms for small transitions, no bounce, respect reduced motion.
+- **Search:** preserve query and filters when navigating between board/list/detail where possible.
+- **Long content:** truncate visually with accessible full text; never clip role, company or recipient without a detail path.
 
-## 9. Accessibility and keyboard
+## 9. Accessibility
 
-Meet WCAG 2.2 AA as the target for desktop content. Use semantic HTML, properly associated labels, descriptive icon button names, visible focus, correct tab order, text alternatives and live announcements for sync/suggestion/send results. Dialogs trap focus and restore it to the trigger; Escape closes non-destructive overlays. Support VoiceOver and macOS accessibility preferences, including reduced motion and increased contrast; test at 200% zoom and larger text. Keyboard shortcuts should avoid collisions with system/browser commands, be documented in the app and be remappable if a global shortcut is implemented. Use native date input semantics and expose time zone.
+Target WCAG 2.2 AA for the desktop UI. Use semantic headings, labeled controls, visible focus, correct tab order, accessible names for icon buttons, live announcements for sync/draft/send results and focus restoration for dialogs. Board movement has a keyboard Move action. List view is a semantic table alternative. Test at 200% zoom, larger system text, VoiceOver and reduced motion. Do not rely on color, hover or tooltips as the only way to understand state.
 
-## 10. Implementation requirements
+## 10. Implementation boundaries
 
-React + TypeScript strict, Tailwind tokens and Lucide React are the chosen stack. Define semantic colors, sizes and radii once with CSS variables and map Tailwind to them. Organize reusable primitives separately from feature-specific components; avoid huge generic component frameworks. Use Zustand for transient UI state; local database remains source of truth. Access data through typed preload API only. Do not place secrets, network calls, raw HTML or database code in renderer. Keep screenshots/fixtures separate from production data; never fake account connections. Optimize long lists by measuring before introducing virtualization. Respect CSP; bundle assets locally.
+React + strict TypeScript, semantic CSS tokens and Lucide controls remain the chosen UI stack. Renderer code accesses data only through the typed preload API. It does not import Electron, Node, provider SDKs or database code. SQLite remains authoritative for local application state. Gmail-specific data stays in the Gmail adapter. Demo fixtures remain isolated from live data.
 
-Implement only the screens and behaviour authorized for the current phase in docs/requirements.md. During Phase 1, all data and actions are demo-only and honestly labeled; live integrations are implemented in later phases. Every visible clickable action must do what it says or be clearly disabled with a reason. Use real loading and error states. Keep the interface modular and performant, with simple components, meaningful names, no duplicated logic or decorative code.
+Every clickable control must work, be disabled with a reason, or be absent. Do not ship fake provider cards, fake assistant success, placeholder recruiter messages or decorative statistics.
 
-## 11. Design acceptance checklist
+## 11. V1 visual acceptance checklist
 
-1. All typography, spacing, surfaces, colors and icons consistently use the tokens above.
-2. Every prototype screen and action in scope has a designed default, loading, empty and error state; narrower windows remain usable.
-3. Board and list show correct state, source, owner and due/follow-up distinction; drag has a keyboard alternative.
-4. Gmail thread selection, AI consent and suggestions accurately reflect actual capabilities and prevent unrelated email processing.
-5. Composer clearly displays the real recipient and subject, requires user confirmation and handles uncertain sends without misleading success.
-6. Keyboard focus, VoiceOver labels, contrast and reduced motion have been verified in the actual app.
-7. Demo mode is clearly labeled; unavailable future integrations are not presented as real connections.
-8. No unreadable gray text, decorative AI imagery, stock dashboards, irrelevant metrics or false privacy guarantees.
-9. Review real screenshots at 1440 × 900, 1024 × 768 and 800 × 600, including long names, long subjects, empty datasets, offline and dark text contrast. Record actual results; mockups are not proof of implementation.
-
-## 12. Prompt for the coding agent
-
-> Read docs/requirements.md and docs/ui-design-requirements.md before implementing the named phase. Build Loop's original, calm, modern macOS interface using the semantic tokens, typography, component and screen specifications in this document. Take high-level inspiration from Notion and ChatGPT's simplicity, while creating distinct layouts and components. Use real, properly sourced service icons and Lucide controls. Keep the UI functional, accessible, efficient and limited to the actual prototype capabilities. Do not add fake live integrations, gradients, unnecessary dashboards, decorative AI symbols or generic filler. Start with a short plan and list the files to change; wait for approval if requested. Implement only the requested phase, test the real interactions, check responsive window sizes and keyboard access, and report verified results and limitations.
-
-## 13. December 2026 interface redesign
-
-Research references:
-
-- [Notion navigation](https://www.notion.com/help/navigate-with-the-sidebar): persistent workspace navigation and search as a primary entry point.
-- [Notion database views](https://www.notion.com/help/views-filters-and-sorts): explicit view switching and nearby filtering controls.
-- [Apple sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars): collapsible navigation and list/detail separation.
-- [OpenAI design guidelines](https://openai.com/brand/): restrained typography and an original product identity; no copied OpenAI marks or proprietary fonts.
-
-Applied to Loop: a compact titlebar, grouped neutral navigation, a collapsible sidebar,
-workspace search (⌘K / Ctrl+K), persistent demo identification, and contextual create
-actions. Today uses actionable rows with a drafts/activity rail. Board has named view
-tabs, clearable filters and a real table alternative. Cards separate source context,
-person, promised deadline and follow-up. Inbox uses a conversation list/detail layout.
-Settings, connection setup, reviews, onboarding and dialogs share the same surfaces,
-controls and spacing. Provider artwork is the existing official Gmail asset; avatars
-use initials instead of synthetic photographs.
-
-The implementation changes renderer presentation and local interactions; the typed
-preload boundary, SQLite authority and separate demo/live databases are preserved.
-No packages were added. Gmail sending, AI extraction/update integration, native
-reminders and release acceptance remain separate implementation work. They are not
-represented as connected or successful by the redesigned UI.
+1. The Applications board is the first-class screen and uses exactly five columns in the required order.
+2. Cards show role, company, recruiter when known, date context, stage and a concise message/action state.
+3. Inbox groups real or clearly labelled demo messages by application and links back to the board.
+4. Assistant is visibly an in-app helper, not a phone/SMS service or a replacement email account.
+5. Detail view contains application facts, messages, activity and supported actions without overwhelming the board.
+6. Add/edit, move, archive, restore, search, filter, detail, link/unlink and draft flows have default, loading, empty and error states.
+7. Unimplemented integrations and extra product concepts are not shown as working V1 features.
+8. No Chrome extension, iMessage, auto-apply or automatic sending is implied anywhere in the UI.
+9. Screens remain usable at 1440×900, 1024×768 and 800×600; board scrolling and List view are intentional at narrow widths.
+10. Actual screenshots, lint, typecheck, format, tests and production build results are recorded in `docs/validation.md` after implementation.
