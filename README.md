@@ -43,11 +43,13 @@ email: replies use real email recipients, subjects and formatting, and sending a
 requires explicit approval. Search, filters and progressive loading support hundreds
 or thousands of applications without rendering them all at once.
 
-The current codebase still contains the previous Loop action-inbox implementation and
-its Gmail/demo workflows. It is a foundation for the V1 migration, not proof that the
-new Loop Jobs feature set is complete. Demo and live data remain separate encrypted
-SQLite workspaces. No production AI calls or real mail sends are claimed until their
-phase acceptance criteria are completed.
+The desktop app opens the Applications board after onboarding. Try the demo to
+explore fictional jobs and messages, or use a local workspace for your own records.
+Switch from the demo to your workspace in Settings. The two workspaces use separate
+encrypted SQLite databases. Board and List support search, filtering, editing,
+stage changes, undo, archive and restore. Draft replies can be saved and previewed
+locally. Sending email from Loop is still unavailable.
+
 Unsigned development packages build for Intel and Apple silicon; only Intel runtime
 loading has been verified on this development machine.
 

@@ -11,7 +11,7 @@ test('desktop starts with an isolated renderer and blocks unsafe capabilities', 
   try {
     const page = await app.firstWindow()
     await expect(
-      page.getByRole('heading', { name: 'Welcome to Loop' }),
+      page.getByRole('heading', { name: 'Welcome to Loop Jobs' }),
     ).toBeVisible()
     expect(
       await page.evaluate(() => ({
@@ -23,6 +23,7 @@ test('desktop starts with an isolated renderer and blocks unsafe capabilities', 
       require: 'undefined',
       process: 'undefined',
       bridgeKeys: [
+        'jobs',
         'platform',
         'onWorkspaceChanged',
         'onGmailStatus',
@@ -34,7 +35,8 @@ test('desktop starts with an isolated renderer and blocks unsafe capabilities', 
     const renderer = await app.evaluate(({ app }) =>
       app.getAppMetrics().find((process) => process.type === 'Tab'),
     )
-    expect(renderer?.sandboxed).toBe(true)
+    // Electron reports the process sandbox metric on macOS and Windows only.
+    if (process.platform !== 'linux') expect(renderer?.sandboxed).toBe(true)
 
     expect(
       await page.evaluate(async () => {

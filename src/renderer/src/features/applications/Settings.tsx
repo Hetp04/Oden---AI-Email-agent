@@ -197,13 +197,7 @@ export function Settings() {
           Quitting Loop stops synchronization.
         </p>
         {mode === 'demo' && (
-          <button
-            onClick={async () => {
-              if (await live()) await useJobs.getState().load()
-            }}
-          >
-            Switch to my workspace
-          </button>
+          <button onClick={() => void live()}>Switch to my workspace</button>
         )}
         <div className="detail-actions">
           <button

@@ -1,135 +1,65 @@
-import { QuickSearch } from '../components/QuickSearch'
-import { Toast } from '../components/Toast'
-import { Connections } from '../features/settings/Connections'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  CalendarDays,
+  LayoutDashboard,
   Columns3,
   Inbox as InboxIcon,
-  Lightbulb,
+  Sparkles,
+  Building2,
+  Users,
+  CalendarDays,
   Settings as SettingsIcon,
-  Plug,
-  SlidersHorizontal,
-  Plus,
-  Undo2,
-  Search,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ChevronRight,
   Infinity as LoopIcon,
   ShieldCheck,
   ArrowRight,
-  WifiOff,
+  PanelLeftOpen,
+  PanelLeftClose,
+  ChevronRight,
+  Undo2,
+  Plus,
 } from 'lucide-react'
-import type { Column, Item } from '../../../shared/items'
+import {
+  moveApplication,
+  newApplication,
+  type Application,
+} from '../../../shared/applications'
+import { useJobs } from '../state/applications'
 import { useWorkspace } from '../state/workspace'
-import { Board } from '../features/board/Board'
-import { Today } from '../features/board/Today'
-import { ItemEditor } from '../features/items/ItemEditor'
-import { ItemDetail } from '../features/items/ItemDetail'
-import { MoveDialog } from '../features/items/MoveDialog'
-import { Composer } from '../features/composer/Composer'
-import { Suggestions } from '../features/suggestions/Suggestions'
-import { Inbox } from '../features/inbox/Inbox'
-import { Settings } from '../features/settings/Settings'
-
+import { Board } from '../features/applications/Board'
+import { Overview } from '../features/applications/Overview'
+import { Inbox } from '../features/applications/Inbox'
+import { Assistant } from '../features/applications/Assistant'
+import { Editor } from '../features/applications/Editor'
+import { Detail } from '../features/applications/Detail'
+import { Composer } from '../features/applications/Composer'
+import { Settings, Connections } from '../features/applications/Settings'
+import {
+  Companies,
+  Contacts,
+  Calendar,
+} from '../features/applications/Directories'
+import './jobs.css'
 const navigation = [
-  { name: 'Today', icon: CalendarDays },
+  { name: 'Overview', icon: LayoutDashboard },
+  { name: 'Applications', icon: Columns3 },
   { name: 'Inbox', icon: InboxIcon },
-  { name: 'Board', icon: Columns3 },
-  { name: 'Suggestions', icon: Lightbulb },
-  { name: 'Automations', icon: SlidersHorizontal },
-  { name: 'Connections', icon: Plug },
+  { name: 'Ask Loop', icon: Sparkles },
+  { name: 'Companies', icon: Building2 },
+  { name: 'Contacts', icon: Users },
+  { name: 'Calendar', icon: CalendarDays },
   { name: 'Settings', icon: SettingsIcon },
 ] as const
 type Screen = (typeof navigation)[number]['name']
 type Dialog =
-  | { kind: 'new' }
-  | { kind: 'detail' | 'edit' | 'compose'; id: string }
-  | { kind: 'move'; id: string; column: Column }
+  | { kind: 'edit'; application: Application }
+  | { kind: 'detail' | 'compose'; id: string }
 
 export function App() {
-  const mode = useWorkspace((state) => state.mode)
-  const gmail = useWorkspace((state) => state.gmail)
-  const connect = useWorkspace((state) => state.connect)
-  const live = useWorkspace((state) => state.live)
-  const subscribe = useWorkspace((state) => state.subscribe)
-  const ready = useWorkspace((state) => state.ready)
-  const error = useWorkspace((state) => state.error)
-  const load = useWorkspace((state) => state.load)
+  const { mode, connect, live, subscribe, ready, error, load, started, start } =
+    useWorkspace()
   useEffect(() => {
     void load()
     return subscribe()
   }, [load, subscribe])
-  const started = useWorkspace((state) => state.started)
-  const start = useWorkspace((state) => state.start)
-  const items = useWorkspace((state) => state.items)
-  const suggestions = useWorkspace((state) => state.suggestions)
-  const moveItem = useWorkspace((state) => state.move)
-  const canUndo = useWorkspace((state) => state.canUndo)
-  const undo = useWorkspace((state) => state.undo)
-  const scenario = useWorkspace((state) => state.scenario)
-  const setScenario = useWorkspace((state) => state.setScenario)
-  const [screen, setScreen] = useState<Screen>('Today')
-  const [collapsed, setCollapsed] = useState(false)
-  const [searchOpen, setSearchOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
-  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(() => {
-    return () => {
-      if (toastTimer.current) clearTimeout(toastTimer.current)
-    }
-  }, [])
-  const dismissToast = () => {
-    if (toastTimer.current) {
-      clearTimeout(toastTimer.current)
-      toastTimer.current = null
-    }
-    setToast(null)
-  }
-  const showToast = (message: string) => {
-    if (toastTimer.current) clearTimeout(toastTimer.current)
-    setToast(message)
-    toastTimer.current = setTimeout(() => {
-      setToast(null)
-      toastTimer.current = null
-    }, 5000)
-  }
-  const handleDragMove = async (
-    item: Item,
-    column: Column,
-    followUpAt?: string,
-  ) => {
-    const saved = await moveItem(item, column, followUpAt)
-    if (saved) showToast(`Moved to ${column}`)
-  }
-  useEffect(() => {
-    const handleShortcut = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault()
-        if (!document.querySelector('dialog[open]')) setSearchOpen(true)
-      }
-    }
-    window.addEventListener('keydown', handleShortcut)
-    return () => window.removeEventListener('keydown', handleShortcut)
-  }, [])
-  const [dialog, setDialog] = useState<Dialog | null>(null)
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  const selected =
-    dialog && 'id' in dialog
-      ? items.find((item) => item.id === dialog.id)
-      : undefined
-  const open = (id: string) => setDialog({ kind: 'detail', id })
-  const move = (id: string, column: Column) =>
-    setDialog({ kind: 'move', id, column })
-  const pending = suggestions.filter(
-    (suggestion) => suggestion.status === 'pending',
-  ).length
-
   if (!ready)
     return (
       <main className="state-panel" role="status">
@@ -140,17 +70,17 @@ export function App() {
     return (
       <main className="onboarding">
         <div className="onboarding-card">
-          <p className="eyebrow">YOUR PERSONAL ACTION INBOX</p>
+          <p className="eyebrow">JOB APPLICATION TRACKER</p>
           <div className="wordmark">
             <span className="brand-icon">
               <LoopIcon size={23} />
             </span>
             <span>Loop</span>
           </div>
-          <h1>Welcome to Loop</h1>
+          <h1>Welcome to Loop Jobs</h1>
           <p>
-            Keep track of what you owe, what you’re waiting on, and what needs a
-            follow-up.
+            Track applications and recruiter email in one place. Loop Jobs never
+            applies on your behalf.
           </p>
           <div className="privacy-note">
             <h2>
@@ -185,6 +115,65 @@ export function App() {
       </main>
     )
 
+  return <Jobs key={mode} />
+}
+function Jobs() {
+  const { mode, threads, error, load } = useWorkspace()
+  const {
+    applications,
+    save,
+    run,
+    initialize,
+    canUndo,
+    busy,
+    error: jobsError,
+  } = useJobs()
+  const [loaded, setLoaded] = useState(false)
+  useEffect(() => {
+    let active = true
+    async function prepare() {
+      if ((await initialize()) && active) {
+        await load()
+        if (active) setLoaded(true)
+      }
+    }
+    void prepare()
+    return () => {
+      active = false
+    }
+  }, [initialize, load])
+  const [screen, setScreen] = useState<Screen>('Applications')
+  const [collapsed, setCollapsed] = useState(false)
+  const [context, setContext] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<Dialog | null>(null)
+  const close = () => setDialog(null)
+  const open = (id: string) => setDialog({ kind: 'detail', id })
+  const edit = (application: Application) =>
+    setDialog({ kind: 'edit', application })
+  const selected =
+    dialog && 'id' in dialog
+      ? applications.find((a) => a.id === dialog.id)
+      : undefined
+  const directory = { applications, threads, openApplication: open }
+  const pending = applications.filter(
+    (a) =>
+      !a.archived &&
+      a.stage !== 'Closed' &&
+      a.actionState === 'Needs your reply',
+  ).length
+  if (!loaded)
+    return (
+      <main className="state-panel">
+        {jobsError ? (
+          <div role="alert">
+            {jobsError}
+            <button onClick={() => window.location.reload()}>Retry</button>
+          </div>
+        ) : (
+          'Opening applications…'
+        )}
+      </main>
+    )
   return (
     <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <a className="skip-link" href="#main">
@@ -195,18 +184,8 @@ export function App() {
           <span className="brand-icon">
             <LoopIcon size={23} />
           </span>
-          <span>Loop</span>
+          <span>Loop Jobs</span>
         </div>
-        <button
-          className="sidebar-search"
-          onClick={() => setSearchOpen(true)}
-          aria-label="Search workspace"
-          title="Search workspace (⌘K)"
-        >
-          <Search size={15} />
-          <span>Search</span>
-          <kbd>⌘K</kbd>
-        </button>
         <nav aria-label="Main navigation" className="sidebar-nav">
           {navigation.map(({ name, icon: Icon }, index) => (
             <button
@@ -219,7 +198,7 @@ export function App() {
             >
               <Icon size={16} />
               <span>{name}</span>
-              {name === 'Suggestions' && pending > 0 && (
+              {name === 'Inbox' && pending > 0 && (
                 <span className="nav-count">{pending}</span>
               )}
             </button>
@@ -243,10 +222,11 @@ export function App() {
             Workspace <ChevronRight size={13} /> <strong>{screen}</strong>
           </span>
           <div className="titlebar-end">
+            {mode === 'demo' && <span className="pill">Demo</span>}
             <button
               className="quiet"
-              onClick={() => void undo()}
-              disabled={!canUndo}
+              onClick={() => void run(() => window.loop.jobs.undo())}
+              disabled={!canUndo || busy}
             >
               <Undo2 size={15} />
               Undo
@@ -255,157 +235,73 @@ export function App() {
         </div>
         <header className="page-header">
           <div>
-            {screen === 'Today' && (
-              <p className="eyebrow">
-                {now.toLocaleDateString([], {
-                  weekday: 'long',
-                  month: 'long',
-                  day: 'numeric',
-                })}
-              </p>
-            )}
             <h1>{screen}</h1>
           </div>
-          {['Today', 'Board', 'Inbox'].includes(screen) && (
-            <button
-              className="primary"
-              onClick={() => setDialog({ kind: 'new' })}
-            >
-              <Plus size={16} />
-              New card
-            </button>
-          )}
+          <button className="primary" onClick={() => edit(newApplication())}>
+            <Plus size={16} />
+            Add application
+          </button>
         </header>
-        {mode === 'live' &&
-          ['offline', 'reconnect', 'rate-limited', 'disconnected'].includes(
-            gmail.state,
-          ) && (
-            <div className="status-banner" role="status">
-              {gmail.state === 'disconnected'
-                ? 'Gmail is not connected. Showing local data.'
-                : gmail.state === 'reconnect'
-                  ? 'Gmail needs to be reconnected. Showing cached data.'
-                  : gmail.state === 'rate-limited'
-                    ? 'Gmail is rate limiting requests. A retry is scheduled.'
-                    : 'Gmail is unreachable. Local cards and drafts remain available.'}
-              <button onClick={() => setScreen('Connections')}>
-                Connections
-              </button>
-            </div>
-          )}
-        {scenario === 'offline' && (
-          <div className="status-banner" role="status">
-            <WifiOff size={16} />
-            Offline preview. Local cards and drafts are still editable.
-            <button onClick={() => setScenario('ready')}>
-              Restore demo connection
-            </button>
-          </div>
-        )}
         <div className="page-content">
-          {error && (
+          {(jobsError || error) && (
             <p role="alert" className="error-text">
-              {error}
+              {jobsError || error}
             </p>
           )}
-          {screen === 'Settings' || screen === 'Automations' ? (
-            <Settings key={screen} automations={screen === 'Automations'} />
-          ) : screen === 'Connections' ? (
-            <Connections />
-          ) : scenario === 'loading' ? (
-            <div className="state-panel" role="status">
-              <h2>Loading conversations…</h2>
-              <p>This is the demo loading preview.</p>
-              <div className="loading-skeleton" aria-hidden="true">
-                <span />
-                <span />
-                <span />
-              </div>
-              <button onClick={() => setScenario('ready')}>
-                Finish loading
-              </button>
-            </div>
-          ) : scenario === 'error' ? (
-            <div className="state-panel" role="alert">
-              <h2>Couldn’t refresh conversations</h2>
-              <p>
-                Your existing cards are safe. This is a simulated connection
-                error.
-              </p>
-              <button className="primary" onClick={() => setScenario('ready')}>
-                Retry
-              </button>
-            </div>
-          ) : screen === 'Today' ? (
-            <Today
-              items={items}
-              now={now}
-              onOpen={open}
-              onCompose={(id) => setDialog({ kind: 'compose', id })}
-              onBoard={() => setScreen('Board')}
-            />
-          ) : screen === 'Board' ? (
+          {screen === 'Applications' && (
             <Board
-              items={items}
-              now={now}
-              onOpen={open}
-              onDragMove={(item, column, followUpAt) =>
-                void handleDragMove(item, column, followUpAt)
-              }
+              applications={applications}
+              open={open}
+              move={(a, s) => void save(moveApplication(a, s))}
+              add={(s) => edit(newApplication(s))}
             />
-          ) : screen === 'Inbox' ? (
-            <Inbox />
-          ) : (
-            <Suggestions />
+          )}
+          {screen === 'Overview' && (
+            <Overview applications={applications} open={open} />
+          )}
+          {screen === 'Inbox' && (
+            <Inbox
+              open={open}
+              create={edit}
+              connections={() => setScreen('Settings')}
+            />
+          )}
+          {screen === 'Ask Loop' && (
+            <Assistant open={open} context={context} setContext={setContext} />
+          )}
+          {screen === 'Companies' && <Companies {...directory} />}
+          {screen === 'Contacts' && <Contacts {...directory} />}
+          {screen === 'Calendar' && <Calendar {...directory} />}
+          {screen === 'Settings' && (
+            <>
+              <Connections />
+              <Settings />
+            </>
           )}
         </div>
-        <div className="sr-only" role="status" aria-live="polite">
-          {items.length} cards. {pending} pending suggestions.
-        </div>
       </main>
-      {searchOpen && (
-        <QuickSearch
-          items={items}
-          onOpen={(id) => {
-            setSearchOpen(false)
-            open(id)
-          }}
-          onClose={() => setSearchOpen(false)}
+      {dialog?.kind === 'edit' && (
+        <Editor
+          application={dialog.application}
+          onClose={close}
+          onSaved={open}
         />
-      )}
-      {dialog?.kind === 'new' && <ItemEditor onClose={() => setDialog(null)} />}
-      {selected && dialog?.kind === 'edit' && (
-        <ItemEditor item={selected} onClose={() => open(selected.id)} />
       )}
       {selected && dialog?.kind === 'detail' && (
-        <ItemDetail
-          item={selected}
-          now={now}
-          onClose={() => setDialog(null)}
-          onEdit={() => setDialog({ kind: 'edit', id: selected.id })}
-          onMove={(column) => move(selected.id, column)}
-          onCompose={() => setDialog({ kind: 'compose', id: selected.id })}
-        />
-      )}
-      {selected && dialog?.kind === 'move' && (
-        <MoveDialog
-          item={selected}
-          column={dialog.column}
-          onClose={() => setDialog(null)}
+        <Detail
+          application={selected}
+          onClose={close}
+          edit={() => edit(selected)}
+          ask={() => {
+            setContext(selected.id)
+            setScreen('Ask Loop')
+            close()
+          }}
+          compose={() => setDialog({ kind: 'compose', id: selected.id })}
         />
       )}
       {selected && dialog?.kind === 'compose' && (
-        <Composer item={selected} onClose={() => open(selected.id)} />
-      )}
-      {toast && (
-        <Toast
-          message={toast}
-          onUndo={() => {
-            dismissToast()
-            void undo()
-          }}
-          onDismiss={dismissToast}
-        />
+        <Composer application={selected} onClose={close} />
       )}
     </div>
   )

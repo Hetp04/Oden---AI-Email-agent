@@ -34,7 +34,7 @@ function JobCard({
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({ id: a.id })
-  const status = attention(a)
+  const status = attention(a) || a.nextAction
   return (
     <article
       ref={setNodeRef}
@@ -106,6 +106,7 @@ function Column({
   move: (a: Application, s: Stage) => void
   add: (s: Stage) => void
 }) {
+  const [limit, setLimit] = useState(25)
   const { setNodeRef, isOver } = useDroppable({ id: stage })
   return (
     <section
@@ -126,9 +127,14 @@ function Column({
         </button>
       </header>
       <div className="column-body">
-        {applications.map((a) => (
+        {applications.slice(0, limit).map((a) => (
           <JobCard key={a.id} application={a} open={open} move={move} />
         ))}
+        {applications.length > limit && (
+          <button className="column-add" onClick={() => setLimit(limit + 25)}>
+            Show more ({applications.length - limit} left)
+          </button>
+        )}
         {applications.length === 0 && (
           <p className="column-empty">No applications here yet</p>
         )}
@@ -154,6 +160,7 @@ export function Board({
     [view, setView] = useState<'board' | 'list'>('board'),
     [filter, setFilter] = useState('all'),
     [stage, setStage] = useState('all')
+  const [listLimit, setListLimit] = useState(50)
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
   )
@@ -163,7 +170,7 @@ export function Board({
         a.archived === (filter === 'archived') &&
         (stage === 'all' || a.stage === stage) &&
         (filter !== 'attention' || !!attention(a)) &&
-        `${a.company} ${a.role} ${a.recruiter} ${a.notes}`
+        `${a.company} ${a.role} ${a.recruiter} ${a.email} ${a.location} ${a.notes} ${a.nextAction}`
           .toLowerCase()
           .includes(query.toLowerCase()),
     )
@@ -264,7 +271,7 @@ export function Board({
               </tr>
             </thead>
             <tbody>
-              {filtered.map((a) => (
+              {filtered.slice(0, listLimit).map((a) => (
                 <tr key={a.id}>
                   <td>
                     <button className="table-link" onClick={() => open(a.id)}>
@@ -280,6 +287,11 @@ export function Board({
               ))}
             </tbody>
           </table>
+          {filtered.length > listLimit && (
+            <button onClick={() => setListLimit(listLimit + 50)}>
+              Show more ({filtered.length - listLimit} left)
+            </button>
+          )}
           {!filtered.length && (
             <div className="empty">No applications match these filters.</div>
           )}
