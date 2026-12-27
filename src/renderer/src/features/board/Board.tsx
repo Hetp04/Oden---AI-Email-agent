@@ -67,7 +67,11 @@ function BoardColumn({
             draggable
           />
         ))}
-        {!items.length && <p className="column-empty">No cards</p>}
+        {!items.length && (
+          <p className="column-empty">
+            {column === 'Done' ? 'Completed cards will appear here.' : 'Nothing here yet.'}
+          </p>
+        )}
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-import { FileText } from 'lucide-react'
+import { FileText, UserRound } from 'lucide-react'
 import gmailLogo from '../assets/gmail.png'
 
 export function PersonAvatar({
@@ -22,7 +22,7 @@ export function PersonAvatar({
       className={`person-avatar tone-${tone} ${size === 'sm' ? 'person-avatar-sm' : ''}`}
       aria-hidden="true"
     >
-      {initials}
+      {name.trim() ? initials : <UserRound size={size === 'sm' ? 11 : 14} />}
     </span>
   )
 }
