@@ -1,107 +1,45 @@
-import { useWorkspace } from '../../state/workspace'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
-  useDraggable,
   useDroppable,
   useSensor,
   useSensors,
 } from '@dnd-kit/core'
-import { CSS } from '@dnd-kit/utilities'
 import {
-  GripVertical,
   LayoutList,
   Columns3,
   Search,
-  Mail,
-  CalendarDays,
+  ArrowUpRight,
+  X,
 } from 'lucide-react'
 import {
   columnFor,
   columns,
+  tomorrowMorning,
   type Column,
   type Item,
 } from '../../../../shared/items'
+import { useWorkspace } from '../../state/workspace'
+import { Card } from '../../components/Card'
+import { ItemSource, PersonAvatar, shortDate } from '../../components/ItemMeta'
 import { Empty } from '../../components/Empty'
-
-export function ItemCard({
-  item,
-  onOpen,
-  draggable = false,
-}: {
-  item: Item
-  onOpen: (id: string) => void
-  draggable?: boolean
-}) {
-  const mode = useWorkspace((state) => state.mode)
-  const { attributes, listeners, setNodeRef, transform, isDragging } =
-    useDraggable({ id: item.id, disabled: !draggable })
-  return (
-    <article
-      className={`item-card ${isDragging ? 'dragging' : ''}`}
-      ref={setNodeRef}
-      style={{ transform: CSS.Translate.toString(transform) }}
-    >
-      <div className="card-heading">
-        <button className="card-title" onClick={() => onOpen(item.id)}>
-          {item.title}
-        </button>
-        {draggable && (
-          <button
-            className="drag-handle"
-            {...attributes}
-            {...listeners}
-            aria-label={`Move ${item.title}`}
-          >
-            <GripVertical size={16} />
-          </button>
-        )}
-      </div>
-      <p className="card-person">
-        {item.person || 'Personal'} · {item.owner === 'me' ? 'You' : 'Them'}
-      </p>
-      <footer>
-        <span>
-          <Mail size={12} />
-          {item.threadId
-            ? mode === 'demo'
-              ? 'Demo email'
-              : 'Gmail'
-            : 'Manual'}
-        </span>
-        {item.dueAt && (
-          <span>
-            <CalendarDays size={12} />
-            Due{' '}
-            {new Date(item.dueAt).toLocaleDateString([], {
-              month: 'short',
-              day: 'numeric',
-            })}
-          </span>
-        )}
-        {item.owner === 'them' && item.followUpAt && item.state === 'open' && (
-          <span>
-            Follow up{' '}
-            {new Date(item.followUpAt).toLocaleDateString([], {
-              month: 'short',
-              day: 'numeric',
-            })}
-          </span>
-        )}
-      </footer>
-    </article>
-  )
-}
+import { sortColumnItems } from './cardMeta'
 
 function BoardColumn({
   column,
   items,
+  threadSubjects,
+  completedAtById,
+  now,
   onOpen,
 }: {
   column: Column
   items: Item[]
+  threadSubjects: Map<string, string>
+  completedAtById: Map<string, string>
+  now: Date
   onOpen: (id: string) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: column })
@@ -111,15 +49,26 @@ function BoardColumn({
       ref={setNodeRef}
       aria-label={column}
     >
-      <header>
-        <span className={`column-dot column-${columns.indexOf(column)}`} />
+      <header className="board-column-header">
         <h3>{column}</h3>
         <span className="count">{items.length}</span>
       </header>
-      {items.map((item) => (
-        <ItemCard key={item.id} item={item} onOpen={onOpen} draggable />
-      ))}
-      {!items.length && <p className="column-empty">Nothing here yet</p>}
+      <div className="board-column-cards">
+        {items.map((item) => (
+          <Card
+            key={item.id}
+            item={item}
+            threadSubject={
+              item.threadId ? threadSubjects.get(item.threadId) : undefined
+            }
+            now={now}
+            completedAt={completedAtById.get(item.id)}
+            onOpen={onOpen}
+            draggable
+          />
+        ))}
+        {!items.length && <p className="column-empty">No cards</p>}
+      </div>
     </section>
   )
 }
@@ -128,13 +77,15 @@ export function Board({
   items,
   now,
   onOpen,
-  onMove,
+  onDragMove,
 }: {
   items: Item[]
   now: Date
   onOpen: (id: string) => void
-  onMove: (id: string, column: Column) => void
+  onDragMove: (item: Item, column: Column, followUpAt?: string) => void
 }) {
+  const threads = useWorkspace((state) => state.threads)
+  const activity = useWorkspace((state) => state.activity)
   const [query, setQuery] = useState('')
   const [owner, setOwner] = useState('all')
   const [visibility, setVisibility] = useState('active')
@@ -143,6 +94,22 @@ export function Board({
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor),
   )
+
+  const threadSubjects = useMemo(
+    () => new Map(threads.map((thread) => [thread.id, thread.subject])),
+    [threads],
+  )
+  const completedAtById = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const entry of activity) {
+      if (entry.text.toLowerCase().includes('completed')) {
+        const previous = map.get(entry.itemId)
+        if (!previous || entry.at > previous) map.set(entry.itemId, entry.at)
+      }
+    }
+    return map
+  }, [activity])
+
   const filtered = items.filter((item) => {
     const visible =
       visibility === 'archived'
@@ -158,9 +125,33 @@ export function Board({
       `${item.title} ${item.person}`.toLowerCase().includes(query.toLowerCase())
     )
   })
+
   return (
     <>
-      <div className="toolbar">
+      <div className="board-views">
+        <div className="view-tabs" aria-label="Card view">
+          <button
+            aria-label="Show board"
+            aria-pressed={!list}
+            className={!list ? 'selected' : ''}
+            onClick={() => setList(false)}
+          >
+            <Columns3 size={16} />
+            Board
+          </button>
+          <button
+            aria-label="Show list"
+            aria-pressed={list}
+            className={list ? 'selected' : ''}
+            onClick={() => setList(true)}
+          >
+            <LayoutList size={16} />
+            List
+          </button>
+        </div>
+        <span className="text-small muted">{filtered.length} cards</span>
+      </div>
+      <div className="toolbar board-toolbar">
         <label className="search">
           <Search size={16} />
           <input
@@ -188,13 +179,19 @@ export function Board({
           <option value="snoozed">Snoozed</option>
           <option value="archived">Archived</option>
         </select>
-        <button
-          className="icon-button"
-          aria-label={list ? 'Show board' : 'Show list'}
-          onClick={() => setList(!list)}
-        >
-          {list ? <Columns3 size={18} /> : <LayoutList size={18} />}
-        </button>
+        {(query || owner !== 'all' || visibility !== 'active') && (
+          <button
+            className="quiet"
+            onClick={() => {
+              setQuery('')
+              setOwner('all')
+              setVisibility('active')
+            }}
+          >
+            <X size={14} />
+            Clear filters
+          </button>
+        )}
       </div>
       {!filtered.length ? (
         <Empty
@@ -202,17 +199,65 @@ export function Board({
           detail="Try another search or filter, or add a new card."
         />
       ) : list || visibility !== 'active' ? (
-        <div className="item-list">
-          {filtered.map((item) => (
-            <ItemCard key={item.id} item={item} onOpen={onOpen} />
-          ))}
+        <div className="table-scroll">
+          <table className="item-table">
+            <thead>
+              <tr>
+                <th>Deliverable</th>
+                <th>Person</th>
+                <th>Status</th>
+                <th>Due date</th>
+                <th>Source</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((item) => (
+                <tr key={item.id}>
+                  <td>
+                    <button
+                      className="table-title"
+                      onClick={() => onOpen(item.id)}
+                    >
+                      {item.title}
+                      <ArrowUpRight size={14} />
+                    </button>
+                  </td>
+                  <td>
+                    <span className="person-inline">
+                      <PersonAvatar name={item.person} />
+                      {item.person || 'Personal'}
+                    </span>
+                  </td>
+                  <td>
+                    <span className="status-pill">
+                      {columnFor(item, now) ??
+                        (item.state === 'archived' ? 'Archived' : 'Snoozed')}
+                    </span>
+                  </td>
+                  <td>{item.dueAt ? shortDate(item.dueAt) : '—'}</td>
+                  <td>
+                    <ItemSource linked={!!item.threadId} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <DndContext
           sensors={sensors}
           onDragEnd={({ active, over }) => {
-            const column = columns.find((entry) => entry === over?.id)
-            if (column) onMove(String(active.id), column)
+            const targetColumn = columns.find((entry) => entry === over?.id)
+            if (!targetColumn) return
+            const item = items.find((entry) => entry.id === String(active.id))
+            if (!item || columnFor(item, now) === targetColumn) return
+            const followUpAt =
+              targetColumn === 'Waiting on them'
+                ? item.followUpAt && new Date(item.followUpAt) > now
+                  ? item.followUpAt
+                  : tomorrowMorning(now).toISOString()
+                : undefined
+            onDragMove(item, targetColumn, followUpAt)
           }}
         >
           <div className="board">
@@ -220,19 +265,19 @@ export function Board({
               <BoardColumn
                 key={column}
                 column={column}
-                items={filtered.filter(
-                  (item) => columnFor(item, now) === column,
+                items={sortColumnItems(
+                  filtered.filter((item) => columnFor(item, now) === column),
+                  completedAtById,
                 )}
+                threadSubjects={threadSubjects}
+                completedAtById={completedAtById}
+                now={now}
                 onOpen={onOpen}
               />
             ))}
           </div>
         </DndContext>
       )}
-      <p className="view-note">
-        Move cards with the grip, or open a card and use “Move to”. Every move
-        asks for confirmation.
-      </p>
     </>
   )
 }

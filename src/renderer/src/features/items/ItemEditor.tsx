@@ -58,7 +58,6 @@ export function ItemEditor({
         <label>
           Deliverable
           <input
-            autoFocus
             required
             maxLength={240}
             value={title}

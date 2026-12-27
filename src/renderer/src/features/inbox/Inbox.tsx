@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Check, Plus, Search, RefreshCw } from 'lucide-react'
 import { useWorkspace } from '../../state/workspace'
+import { PersonAvatar } from '../../components/ItemMeta'
+import gmailLogo from '../../assets/gmail.png'
 import { Empty } from '../../components/Empty'
 
 export function Inbox() {
@@ -67,7 +69,10 @@ export function Inbox() {
         </p>
       )}
       <div className="inbox-layout">
-        <div className="thread-list">
+        <div className="thread-list" aria-label="Conversations">
+          <div className="thread-list-heading">
+            Conversations<span>{filtered.length}</span>
+          </div>
           {filtered.length ? (
             filtered.map((entry) => (
               <button
@@ -75,11 +80,21 @@ export function Inbox() {
                 className={`thread-row ${selected === entry.id ? 'selected' : ''}`}
                 onClick={() => setSelected(entry.id)}
               >
-                <span>
+                <div className="thread-person">
+                  <PersonAvatar name={entry.person} />
                   <strong>{entry.person}</strong>
-                  {entry.tracked && <Check size={14} aria-label="Tracked" />}
-                </span>
-                <p>{entry.subject}</p>
+                  {entry.tracked && (
+                    <span className="tracked-label">
+                      <Check size={12} />
+                      Tracked
+                    </span>
+                  )}
+                </div>
+                <p className="thread-subject">{entry.subject}</p>
+                <p className="thread-snippet">
+                  {entry.messages.at(-1)?.body ??
+                    'Select to view conversation details'}
+                </p>
               </button>
             ))
           ) : (
@@ -100,10 +115,14 @@ export function Inbox() {
             </button>
           )}
         </div>
-        <section className="thread-preview">
+        <section className="thread-preview" aria-label="Conversation preview">
           {thread ? (
             <>
               <header>
+                <span className="item-source">
+                  <img src={gmailLogo} width={16} height={16} alt="" />
+                  Gmail conversation
+                </span>
                 <h2>{thread.subject}</h2>
                 <div className="action-row">
                   <button
@@ -128,7 +147,10 @@ export function Inbox() {
               {thread.messages.map((message) => (
                 <article className="message" key={message.id}>
                   <header>
-                    <strong>{message.sender}</strong>
+                    <span className="person-inline">
+                      <PersonAvatar name={message.sender} />
+                      <strong>{message.sender}</strong>
+                    </span>
                     <time>{new Date(message.sentAt).toLocaleString()}</time>
                   </header>
                   <p>{message.body}</p>

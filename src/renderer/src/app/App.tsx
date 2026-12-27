@@ -1,5 +1,7 @@
+import { QuickSearch } from '../components/QuickSearch'
+import { Toast } from '../components/Toast'
 import { Connections } from '../features/settings/Connections'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
   Columns3,
@@ -10,11 +12,16 @@ import {
   SlidersHorizontal,
   Plus,
   Undo2,
-  CircleHelp,
+  Search,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronRight,
+  Infinity as LoopIcon,
+  ShieldCheck,
   ArrowRight,
   WifiOff,
 } from 'lucide-react'
-import type { Column } from '../../../shared/items'
+import type { Column, Item } from '../../../shared/items'
 import { useWorkspace } from '../state/workspace'
 import { Board } from '../features/board/Board'
 import { Today } from '../features/board/Today'
@@ -27,37 +34,13 @@ import { Inbox } from '../features/inbox/Inbox'
 import { Settings } from '../features/settings/Settings'
 
 const navigation = [
-  {
-    name: 'Today',
-    icon: CalendarDays,
-    subtitle: 'A little focus for the day ahead.',
-  },
-  {
-    name: 'Inbox',
-    icon: InboxIcon,
-    subtitle: 'Choose the conversations you want to follow.',
-  },
-  { name: 'Board', icon: Columns3, subtitle: 'Every open loop, in one place.' },
-  {
-    name: 'Suggestions',
-    icon: Lightbulb,
-    subtitle: 'You decide what becomes an action.',
-  },
-  {
-    name: 'Automations',
-    icon: SlidersHorizontal,
-    subtitle: 'Simple rules, with you in control.',
-  },
-  {
-    name: 'Connections',
-    icon: Plug,
-    subtitle: 'Accounts and granted capabilities.',
-  },
-  {
-    name: 'Settings',
-    icon: SettingsIcon,
-    subtitle: 'Your connections and workspace.',
-  },
+  { name: 'Today', icon: CalendarDays },
+  { name: 'Inbox', icon: InboxIcon },
+  { name: 'Board', icon: Columns3 },
+  { name: 'Suggestions', icon: Lightbulb },
+  { name: 'Automations', icon: SlidersHorizontal },
+  { name: 'Connections', icon: Plug },
+  { name: 'Settings', icon: SettingsIcon },
 ] as const
 type Screen = (typeof navigation)[number]['name']
 type Dialog =
@@ -82,11 +65,54 @@ export function App() {
   const start = useWorkspace((state) => state.start)
   const items = useWorkspace((state) => state.items)
   const suggestions = useWorkspace((state) => state.suggestions)
+  const moveItem = useWorkspace((state) => state.move)
   const canUndo = useWorkspace((state) => state.canUndo)
   const undo = useWorkspace((state) => state.undo)
   const scenario = useWorkspace((state) => state.scenario)
   const setScenario = useWorkspace((state) => state.setScenario)
   const [screen, setScreen] = useState<Screen>('Today')
+  const [collapsed, setCollapsed] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current)
+    }
+  }, [])
+  const dismissToast = () => {
+    if (toastTimer.current) {
+      clearTimeout(toastTimer.current)
+      toastTimer.current = null
+    }
+    setToast(null)
+  }
+  const showToast = (message: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current)
+    setToast(message)
+    toastTimer.current = setTimeout(() => {
+      setToast(null)
+      toastTimer.current = null
+    }, 5000)
+  }
+  const handleDragMove = async (
+    item: Item,
+    column: Column,
+    followUpAt?: string,
+  ) => {
+    const saved = await moveItem(item, column, followUpAt)
+    if (saved) showToast(`Moved to ${column}`)
+  }
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        if (!document.querySelector('dialog[open]')) setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', handleShortcut)
+    return () => window.removeEventListener('keydown', handleShortcut)
+  }, [])
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -97,7 +123,6 @@ export function App() {
     dialog && 'id' in dialog
       ? items.find((item) => item.id === dialog.id)
       : undefined
-  const current = navigation.find((entry) => entry.name === screen)
   const open = (id: string) => setDialog({ kind: 'detail', id })
   const move = (id: string, column: Column) =>
     setDialog({ kind: 'move', id, column })
@@ -115,14 +140,22 @@ export function App() {
     return (
       <main className="onboarding">
         <div className="onboarding-card">
-          <div className="wordmark">Loop</div>
+          <p className="eyebrow">YOUR PERSONAL ACTION INBOX</p>
+          <div className="wordmark">
+            <span className="brand-icon">
+              <LoopIcon size={23} />
+            </span>
+            <span>Loop</span>
+          </div>
           <h1>Welcome to Loop</h1>
           <p>
             Keep track of what you owe, what you’re waiting on, and what needs a
             follow-up.
           </p>
           <div className="privacy-note">
-            <h2>Your conversations, your control</h2>
+            <h2>
+              <ShieldCheck size={18} /> Your conversations, your control
+            </h2>
             <p>
               Loop will track only conversations you select. AI analysis will
               require separate consent before tracked email text is sent to
@@ -153,34 +186,38 @@ export function App() {
     )
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
       <aside className="sidebar">
-        <div className="wordmark">Loop</div>
-        <div className="workspace-label">
-          <span className="avatar">H</span>
-          <div>
-            Personal workspace
-            <small>
-              {mode === 'demo'
-                ? 'Demo mode'
-                : (gmail.email ?? 'Local workspace')}
-            </small>
-          </div>
+        <div className="wordmark">
+          <span className="brand-icon">
+            <LoopIcon size={23} />
+          </span>
+          <span>Loop</span>
         </div>
-        <nav aria-label="Main navigation">
-          {navigation.map(({ name, icon: Icon }) => (
+        <button
+          className="sidebar-search"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search workspace"
+          title="Search workspace (⌘K)"
+        >
+          <Search size={15} />
+          <span>Search</span>
+          <kbd>⌘K</kbd>
+        </button>
+        <nav aria-label="Main navigation" className="sidebar-nav">
+          {navigation.map(({ name, icon: Icon }, index) => (
             <button
               key={name}
               aria-label={name}
               title={name}
-              className={screen === name ? 'active' : ''}
+              className={`${screen === name ? 'active' : ''} ${index === 4 ? 'nav-section-start' : ''}`}
               aria-current={screen === name ? 'page' : undefined}
               onClick={() => setScreen(name)}
             >
-              <Icon size={18} />
+              <Icon size={16} />
               <span>{name}</span>
               {name === 'Suggestions' && pending > 0 && (
                 <span className="nav-count">{pending}</span>
@@ -188,33 +225,49 @@ export function App() {
             </button>
           ))}
         </nav>
-        <div className="sidebar-bottom">
-          <CircleHelp size={16} />
-          <p>
-            {mode === 'demo' ? 'Demo workspace' : 'Local workspace'}
-            <br />
-            <span>{mode === 'demo' ? 'Synthetic data' : gmail.state}</span>
-          </p>
-        </div>
       </aside>
       <main id="main" className="workspace">
-        <header className="page-header">
-          <div>
-            <p className="eyebrow">
-              {now.toLocaleDateString([], {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })}
-            </p>
-            <h1>{screen}</h1>
-            <p className="muted">{current?.subtitle}</p>
-          </div>
-          <div className="action-row">
-            <button onClick={undo} disabled={!canUndo}>
-              <Undo2 size={16} />
+        <div className="titlebar">
+          <button
+            className="icon-button quiet"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? 'Show sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+          </button>
+          <span className="breadcrumb">
+            Workspace <ChevronRight size={13} /> <strong>{screen}</strong>
+          </span>
+          <div className="titlebar-end">
+            {mode === 'demo' && <span className="demo-label">Demo mode</span>}
+            <button
+              className="quiet"
+              onClick={() => void undo()}
+              disabled={!canUndo}
+            >
+              <Undo2 size={15} />
               Undo
             </button>
+          </div>
+        </div>
+        <header className="page-header">
+          <div>
+            {screen === 'Today' && (
+              <p className="eyebrow">
+                {now.toLocaleDateString([], {
+                  weekday: 'long',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </p>
+            )}
+            <h1>{screen}</h1>
+          </div>
+          {['Today', 'Board', 'Inbox'].includes(screen) && (
             <button
               className="primary"
               onClick={() => setDialog({ kind: 'new' })}
@@ -222,13 +275,8 @@ export function App() {
               <Plus size={16} />
               New card
             </button>
-          </div>
+          )}
         </header>
-        {mode === 'demo' && (
-          <div className="demo-banner">
-            Demo mode · Sample conversations stored separately on this Mac.
-          </div>
-        )}
         {mode === 'live' &&
           ['offline', 'reconnect', 'rate-limited', 'disconnected'].includes(
             gmail.state,
@@ -269,6 +317,11 @@ export function App() {
             <div className="state-panel" role="status">
               <h2>Loading conversations…</h2>
               <p>This is the demo loading preview.</p>
+              <div className="loading-skeleton" aria-hidden="true">
+                <span />
+                <span />
+                <span />
+              </div>
               <button onClick={() => setScenario('ready')}>
                 Finish loading
               </button>
@@ -285,9 +338,22 @@ export function App() {
               </button>
             </div>
           ) : screen === 'Today' ? (
-            <Today items={items} now={now} onOpen={open} />
+            <Today
+              items={items}
+              now={now}
+              onOpen={open}
+              onCompose={(id) => setDialog({ kind: 'compose', id })}
+              onBoard={() => setScreen('Board')}
+            />
           ) : screen === 'Board' ? (
-            <Board items={items} now={now} onOpen={open} onMove={move} />
+            <Board
+              items={items}
+              now={now}
+              onOpen={open}
+              onDragMove={(item, column, followUpAt) =>
+                void handleDragMove(item, column, followUpAt)
+              }
+            />
           ) : screen === 'Inbox' ? (
             <Inbox />
           ) : (
@@ -298,6 +364,16 @@ export function App() {
           {items.length} cards. {pending} pending suggestions.
         </div>
       </main>
+      {searchOpen && (
+        <QuickSearch
+          items={items}
+          onOpen={(id) => {
+            setSearchOpen(false)
+            open(id)
+          }}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
       {dialog?.kind === 'new' && <ItemEditor onClose={() => setDialog(null)} />}
       {selected && dialog?.kind === 'edit' && (
         <ItemEditor item={selected} onClose={() => open(selected.id)} />
@@ -321,6 +397,16 @@ export function App() {
       )}
       {selected && dialog?.kind === 'compose' && (
         <Composer item={selected} onClose={() => open(selected.id)} />
+      )}
+      {toast && (
+        <Toast
+          message={toast}
+          onUndo={() => {
+            dismissToast()
+            void undo()
+          }}
+          onDismiss={dismissToast}
+        />
       )}
     </div>
   )

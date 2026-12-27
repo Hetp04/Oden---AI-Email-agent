@@ -15,8 +15,13 @@ export function Modal({
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current
+    const trigger = document.activeElement
     element?.showModal()
-    return () => element?.close()
+    element?.querySelector<HTMLElement>('input, textarea, select')?.focus()
+    return () => {
+      element?.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus()
+    }
   }, [])
   return (
     <dialog

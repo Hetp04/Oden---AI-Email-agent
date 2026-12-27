@@ -104,3 +104,37 @@ Current bounded ingestion is 100 tracked threads, latest 200 messages per thread
 and 200,000 characters per message. Open in Gmail uses a connected-account subject
 search until a real direct thread link can be verified. The Gmail logo is Google's
 official product asset from `www.gstatic.com/images/branding/product/2x/gmail_48dp.png`.
+
+## Cross-screen UI redesign — December 26, 2026
+
+Redesigned the app shell, onboarding, Today, board/list, Inbox, Suggestions,
+Connections, Automations, Settings and shared dialogs. Added workspace search,
+sidebar collapse, clearable board filters, a semantic table view, Today complete/
+snooze actions and access to saved drafts. Existing SQLite commands remain the only
+write path. Demo fixtures remain isolated from live data; no dependencies changed.
+
+Validation:
+
+- ESLint, Prettier, strict TypeScript and the production build pass.
+- All 27 unit/integration tests and five native Electron tests pass.
+- The new Electron test covers workspace search and keyboard entry, dialog input
+  focus and trigger restoration, list filters and reset, sidebar collapse, Today
+  complete/snooze/undo, saved draft reopening, loading recovery and long text.
+- Captured every main screen at 1440×900, 1024×768 and 800×600. Checked no document
+  horizontal overflow at each size. Board columns intentionally scroll horizontally
+  in narrow windows; the list view provides a table alternative.
+- Checked Board, Inbox and Settings at 200% zoom. Sidebar navigation remains
+  scrollable; no document horizontal overflow. Native captures are used at zoom
+  because Chromium page screenshots crop the scaled Electron viewport.
+- Inspected actual native screenshots of onboarding, board, Today, inbox, reviews,
+  settings, connections, automations, detail and composer. Verified primary,
+  secondary, muted, accent, warning and success text against the three neutral
+  surfaces: the lowest contrast ratio is 4.95:1. This is a token check, not a full
+  accessibility certification. Full VoiceOver and all-state contrast evaluation
+  remain outstanding.
+
+The test screenshots are generated under `test-results/` and are not committed.
+Research links and design decisions are recorded in `docs/ui-design-requirements.md`.
+No real mail was sent. This is the UI redesign and local workflow completion;
+AI extraction/update integration, live sending, native reminders, real-account
+acceptance and distribution milestones from Phases 4–8 are not complete.

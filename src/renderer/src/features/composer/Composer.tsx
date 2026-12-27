@@ -44,7 +44,6 @@ export function Composer({
           <label className="sr-only-label">
             Reply body
             <textarea
-              autoFocus
               rows={10}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -58,6 +57,11 @@ export function Composer({
             : draft === savedDraft
               ? 'Saved on this Mac.'
               : 'Unsaved changes. Save or close to keep this draft.'}
+        </p>
+        <p className="field-hint">
+          {mode === 'demo'
+            ? 'Demo conversation. No email will be sent.'
+            : 'Sending is not enabled for this account. You can save and edit this draft locally.'}
         </p>
         <footer className="dialog-actions">
           <button onClick={() => setPreview(!preview)}>
@@ -75,7 +79,7 @@ export function Composer({
           <button
             className="primary"
             disabled
-            title="Sending requires the Phase 6 review and confirmation workflow"
+            title="Sending is not enabled. Your draft stays saved locally."
           >
             Send unavailable
           </button>

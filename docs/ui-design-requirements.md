@@ -1,6 +1,6 @@
 # Loop — UI and design requirements
 
-Version 1.0 · Working name · Companion to docs/requirements.md
+Version 1.1 · Working name · Companion to docs/requirements.md
 
 ## 1. Product and visual direction
 
@@ -23,17 +23,17 @@ Light mode is the prototype default. Colors are design tokens, not literal value
 | Semantic token         | Hex       | Use                                                  |
 | ---------------------- | --------- | ---------------------------------------------------- |
 | `canvas`               | `#F7F7F5` | Overall application background                       |
-| `sidebar`              | `#F2F2F0` | Navigation surface                                   |
+| `sidebar`              | `#F7F7F5` | Navigation surface                                   |
 | `surface`              | `#FFFFFF` | Cards, inputs, panels, dialogs                       |
 | `surface-muted`        | `#F6F6F4` | Board columns and grouped surfaces                   |
 | `surface-hover`        | `#ECEDEB` | Neutral hover backgrounds                            |
 | `surface-selected`     | `#E9EDF3` | Selected row/card, paired with border or indicator   |
 | `border`               | `#DDDFDC` | Standard visible dividers and controls               |
 | `border-subtle`        | `#E9EAE7` | Low emphasis separators                              |
-| `text-primary`         | `#1F2321` | Primary content and headers                          |
-| `text-secondary`       | `#515A54` | Supporting content and metadata                      |
-| `text-muted`           | `#626B65` | Tertiary labels, only where contrast permits         |
-| `action-primary`       | `#252B27` | Primary button fill with white label                 |
+| `text-primary`         | `#252525` | Primary content and headers                          |
+| `text-secondary`       | `#575754` | Supporting content and metadata                      |
+| `text-muted`           | `#6B6B66` | Tertiary labels, only where contrast permits         |
+| `action-primary`       | `#262626` | Primary button fill with white label                 |
 | `action-primary-hover` | `#39423C` | Primary button hover                                 |
 | `accent`               | `#315F9B` | Links, active focus indicator, selected control text |
 | `accent-soft`          | `#E7EEF8` | Subtle selection or informational background         |
@@ -179,3 +179,27 @@ Implement only the screens and behaviour authorized for the current phase in doc
 ## 12. Prompt for the coding agent
 
 > Read docs/requirements.md and docs/ui-design-requirements.md before implementing the named phase. Build Loop's original, calm, modern macOS interface using the semantic tokens, typography, component and screen specifications in this document. Take high-level inspiration from Notion and ChatGPT's simplicity, while creating distinct layouts and components. Use real, properly sourced service icons and Lucide controls. Keep the UI functional, accessible, efficient and limited to the actual prototype capabilities. Do not add fake live integrations, gradients, unnecessary dashboards, decorative AI symbols or generic filler. Start with a short plan and list the files to change; wait for approval if requested. Implement only the requested phase, test the real interactions, check responsive window sizes and keyboard access, and report verified results and limitations.
+
+## 13. December 2026 interface redesign
+
+Research references:
+
+- [Notion navigation](https://www.notion.com/help/navigate-with-the-sidebar): persistent workspace navigation and search as a primary entry point.
+- [Notion database views](https://www.notion.com/help/views-filters-and-sorts): explicit view switching and nearby filtering controls.
+- [Apple sidebars](https://developer.apple.com/design/human-interface-guidelines/sidebars): collapsible navigation and list/detail separation.
+- [OpenAI design guidelines](https://openai.com/brand/): restrained typography and an original product identity; no copied OpenAI marks or proprietary fonts.
+
+Applied to Loop: a compact titlebar, grouped neutral navigation, a collapsible sidebar,
+workspace search (⌘K / Ctrl+K), persistent demo identification, and contextual create
+actions. Today uses actionable rows with a drafts/activity rail. Board has named view
+tabs, clearable filters and a real table alternative. Cards separate source context,
+person, promised deadline and follow-up. Inbox uses a conversation list/detail layout.
+Settings, connection setup, reviews, onboarding and dialogs share the same surfaces,
+controls and spacing. Provider artwork is the existing official Gmail asset; avatars
+use initials instead of synthetic photographs.
+
+The implementation changes renderer presentation and local interactions; the typed
+preload boundary, SQLite authority and separate demo/live databases are preserved.
+No packages were added. Gmail sending, AI extraction/update integration, native
+reminders and release acceptance remain separate implementation work. They are not
+represented as connected or successful by the redesigned UI.

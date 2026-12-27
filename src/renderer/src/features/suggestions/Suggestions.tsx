@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, X, Quote } from 'lucide-react'
 import { Empty } from '../../components/Empty'
 import { useWorkspace } from '../../state/workspace'
 import type { Suggestion } from '../../../../shared/workspace'
@@ -23,11 +23,11 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
         Owner: {suggestion.item.owner === 'me' ? 'You' : 'Them'} · No deadline
         inferred
       </p>
+      <div className="evidence-label">
+        <Quote size={14} />
+        From the conversation
+      </div>
       <blockquote>{suggestion.item.evidence}</blockquote>
-      <p className="muted text-small">
-        Review the source and edit the title before approving. This is a
-        synthetic suggestion.
-      </p>
       <div className="action-row">
         <button
           className="primary"

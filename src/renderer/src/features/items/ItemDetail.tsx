@@ -7,6 +7,7 @@ import {
   type Column,
   type Item,
 } from '../../../../shared/items'
+import { ItemSource } from '../../components/ItemMeta'
 import { Modal } from '../../components/Modal'
 import { useWorkspace } from '../../state/workspace'
 
@@ -44,9 +45,12 @@ export function ItemDetail({
             (item.state === 'archived' ? 'Archived' : 'Snoozed')}
         </p>
         <h3 className="detail-title">{item.title}</h3>
-        <p className="muted">
-          {item.owner === 'me' ? 'You owe' : 'Waiting on'} ·{' '}
-          {item.person || 'Just you'}
+        <p className="muted detail-meta-line">
+          <span>
+            {item.owner === 'me' ? 'You owe' : 'Waiting on'} ·{' '}
+            {item.person || 'Just you'}
+          </span>
+          <ItemSource linked={!!item.threadId} />
         </p>
         <dl className="detail-dates">
           <dt>Promised deadline</dt>
@@ -106,9 +110,9 @@ export function ItemDetail({
           )}
           {item.state !== 'archived' && (
             <button
-              onClick={() => {
-                save({ ...item, state: 'archived' }, 'Archived')
-                onClose()
+              onClick={async () => {
+                if (await save({ ...item, state: 'archived' }, 'Archived'))
+                  onClose()
               }}
             >
               <Archive size={15} />
