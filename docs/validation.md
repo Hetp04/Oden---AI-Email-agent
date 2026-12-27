@@ -12,8 +12,16 @@ The V1 target changes the product vocabulary and primary workflow:
 - The primary board has exactly five columns: **Saved, Applied, Interviewing, Offer,
   Closed**.
 - Recruiter email is grouped in a central Inbox and linked to an application.
+- Inbox is an iMessage-style list/detail presentation of real provider email. It does
+  not create an SMS identity or a separate messaging account; provider metadata and
+  safe formatting remain visible.
 - Assistant is an in-app chat for questions, proposals and drafts; it is not iMessage,
   WhatsApp, a phone number or a second email identity.
+- The target sidebar is Overview, Applications, Inbox, Ask Loop, Companies, Contacts,
+  Calendar, saved views and Settings. Ask Loop is also available as a contextual panel
+  beside Applications and Inbox.
+- Board and List are two views over the same applications. Search, filters, counts and
+  progressive loading are required for hundreds or thousands of records.
 - The user still applies on external job sites. There is no Chrome extension, browser
   autofill or automatic application submission in V1.
 - Message-derived changes remain reviewable and sending remains an explicit user action.

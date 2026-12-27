@@ -6,16 +6,16 @@
 
 ## 1. Experience direction
 
-Loop Jobs should feel like a calm, high-quality desktop utility for a stressful process. It is a focused system for knowing where applications stand and what message needs attention. Take broad inspiration from Notion's clarity, Apple's native desktop hierarchy and OpenAI's restrained product surfaces, while using original layouts, copy and components.
+Loop Jobs should feel like a calm, high-quality desktop utility for a stressful process. It is a focused system for knowing where applications stand, which real email conversation needs attention and what to do next. Take broad inspiration from Notion's clarity, Apple's native desktop hierarchy and OpenAI's restrained product surfaces, while using original layouts, copy and components.
 
 The interface is **board-first and message-aware**:
 
 - Applications is the primary destination.
-- Inbox groups real Gmail/Outlook messages by application.
+- Inbox presents real Gmail/Outlook messages in an iMessage-style list/detail layout grouped by application and conversation.
 - Assistant is an in-app chat for questions, drafts and approved updates.
 - The board remains the visual source of truth; Inbox and Assistant provide context and actions.
 
-Do not design this as a generic AI dashboard, sales CRM, job-board marketplace, interview-prep suite or email replacement. Do not use purple gradients, decorative sparkle icons, fake metrics, large empty hero panels, stock illustrations or unimplemented provider logos.
+Do not design this as a generic AI dashboard, sales CRM, job-board marketplace, interview-prep suite or email replacement. Do not use purple gradients, decorative sparkle icons, fake metrics, large empty hero panels, stock illustrations or unimplemented provider logos. Do not turn every company into a separate assistant chat or show hundreds of contacts in the Inbox at once.
 
 V1 is a local macOS desktop prototype. It has no Chrome extension, iMessage interface, WhatsApp interface, phone number, browser autofill or automatic application submission.
 
@@ -45,12 +45,15 @@ Sidebar order:
 2. **Overview**
 3. **Applications**
 4. **Inbox** with a real unread/action count when available.
-5. **Assistant**
-6. A divider.
-7. **Connections**
-8. **Settings**
+5. **Ask Loop**
+6. **Companies**
+7. **Contacts**
+8. **Calendar** for local interview and follow-up dates.
+9. A divider.
+10. **Saved views:** Needs follow-up, Interviews this week, No response.
+11. **Settings**
 
-Do not show Calendar, interview-prep, analytics, automations or future providers as primary V1 destinations. An interview date belongs to an application and may be stored locally; a full calendar integration is later.
+Ask Loop is available as a sidebar destination and as a contextual right-side panel in Applications and Inbox. Connections is reached from Settings. Do not show interview-prep, analytics, automations or future providers as primary V1 destinations. Calendar is local in the prototype; provider calendar sync is later.
 
 The selected navigation item uses a quiet neutral surface, a clear text/icon state and visible keyboard focus. The content header contains the page title, a contextual search or filter control and no more than one primary action. Use a collapsible sidebar or icon navigation at narrow widths without hiding labels from assistive technology.
 
@@ -138,6 +141,8 @@ Each row includes company, role, recruiter, short reason, timestamp and Open act
 
 The board is the primary V1 screen. Header controls are: Add application, search, filters and Board/List view.
 
+Board and List are two views over the same records. Board defaults to active applications and shows live counts in each column. It must support progressive loading or virtualization, so a user with 1,000 applications does not receive 1,000 cards in one unbounded render. Closed and older records remain available through search, filters and the Archived saved view.
+
 Columns, in order:
 
 1. **Saved**
@@ -176,7 +181,19 @@ Actions: Edit, Move, Archive, Restore, Set follow-up, Complete/close, Draft repl
 
 ### 7.4 Inbox
 
-Inbox is a conversation list/detail layout. The list shows company, role, recruiter, latest subject/preview, message time and one action state. It must never resemble an independent chat network.
+Inbox is an iMessage-style conversation list/detail layout for real email. The list shows company, role, participant, latest subject/preview, message time and one action state. It must never resemble an independent chat network or a second email account.
+
+The list is intentionally not a list of every application or every contact. It prioritizes unread, new, needs-reply and active conversations; search, filters and pagination reach older messages. One company may have zero, one or many contacts and threads.
+
+The selected thread shows:
+
+- Sender, recipient, subject, timestamp and direction for each message.
+- Safe paragraphs, lists, links and line breaks from the original email.
+- Collapsed quoted history and signatures with an explicit expand control.
+- Attachment names and supported open/download actions.
+- A clear link to the related application and company.
+
+Provider HTML is sanitized. Scripts, tracking pixels and remote images are blocked by default. The interface may look like a conversation, but the underlying message remains a Gmail or Outlook email.
 
 The detail view contains the real provider conversation, linked application summary and actions: Create application, Link application, Unlink, Open application, Draft reply and Open in Gmail. Search and pagination are visible. Show last sync time and Check now.
 
@@ -185,6 +202,9 @@ Action states:
 - Needs your reply
 - Waiting on them
 - New message
+
+Inbox actions include Create application, Link application, Open application, Draft reply, Open in Gmail/Outlook and Mark reviewed.
+
 - No current action
 
 These are filters and labels, not board columns.
@@ -193,11 +213,13 @@ These are filters and labels, not board columns.
 
 Assistant is a normal in-app chat panel with message bubbles kept visually quiet and close to the app's surfaces. It includes a prompt field with examples such as “Who needs a follow-up?” and “Show my applications waiting for a reply.”
 
+The Assistant is one searchable conversation, not one conversation per company. It can appear as a right-side panel beside Inbox or Applications. Results are compact linked cards, for example: `Shopify — Interviewing — Thursday at 2 PM — Prepare for interview`.
+
 Assistant messages must identify the applications and source messages used. Action responses use an inline review card with proposed change, source evidence and buttons: Review, Edit, Approve and Reject. Draft replies show recipient, subject and source before they can enter the composer. No assistant action sends, applies or changes a critical record without explicit approval.
 
 ### 7.6 Reply composer
 
-The composer is a local draft editor, not a new inbox. Show From account, To recipient, subject, source thread and body. The final review step repeats the recipient, subject and complete body. Send is a distinct final button. During sending disable repeat clicks. Show sent, failed and uncertain delivery states; uncertain delivery offers Check sent mail and Open Gmail rather than claiming failure or success.
+The composer is a local draft editor, not a new inbox. Show From account, To recipient, subject, source thread and a rich-but-restrained body editor with safe formatting, links, attachments and signature. Show a Loop preview that resembles the final email. Provide **Open draft in Gmail** or **Open draft in Outlook** when supported so the user can inspect the provider-rendered compose screen. The final review step repeats the recipient, subject and complete body. Send is a distinct final button. During sending disable repeat clicks. Show sent, failed and uncertain delivery states; uncertain delivery offers Check sent mail and Open Gmail rather than claiming failure or success.
 
 ### 7.7 Add/edit application
 
@@ -208,6 +230,16 @@ Required: company and role. Optional: job URL, location/work mode, salary, recru
 Connections shows Gmail with account, capabilities, last sync, Check now, Reconnect and Disconnect. Separate read and send permission explanations. Future providers are not shown as usable V1 connections.
 
 Settings includes AI consent/key if enabled, sync status, notification preferences, local data deletion/export, demo/live workspace state and About. Delete-local-data explains that Gmail messages are unchanged. Never show a fictitious connected or successful state.
+
+### 7.9 Companies and Contacts
+
+Companies is a searchable directory. Its rows show company logo or initials, number of applications, active stage summary, latest activity and next action. Opening a company shows all roles, contacts, conversations, notes and timeline events for that company.
+
+Contacts is a searchable directory of recruiters, hiring managers and referrals. A contact is created only from a linked message or explicit user entry. Contacts can exist without an active conversation; the Inbox never creates placeholder rows for them.
+
+### 7.10 Calendar
+
+Calendar is a lightweight local view of interview and follow-up dates attached to applications. It is not a full provider calendar in V1. Selecting an event opens the related application and conversation. Empty, overdue and unsynced states are distinct.
 
 ## 8. Interaction and state requirements
 
@@ -238,10 +270,12 @@ Every clickable control must work, be disabled with a reason, or be absent. Do n
 1. The Applications board is the first-class screen and uses exactly five columns in the required order.
 2. Cards show role, company, recruiter when known, date context, stage and a concise message/action state.
 3. Inbox groups real or clearly labelled demo messages by application and links back to the board.
-4. Assistant is visibly an in-app helper, not a phone/SMS service or a replacement email account.
-5. Detail view contains application facts, messages, activity and supported actions without overwhelming the board.
-6. Add/edit, move, archive, restore, search, filter, detail, link/unlink and draft flows have default, loading, empty and error states.
-7. Unimplemented integrations and extra product concepts are not shown as working V1 features.
-8. No Chrome extension, iMessage, auto-apply or automatic sending is implied anywhere in the UI.
-9. Screens remain usable at 1440×900, 1024×768 and 800×600; board scrolling and List view are intentional at narrow widths.
-10. Actual screenshots, lint, typecheck, format, tests and production build results are recorded in `docs/validation.md` after implementation.
+4. Inbox presents email in a readable conversation layout while preserving sender, recipient, subject, timestamps, safe formatting and attachments.
+5. Assistant is visibly an in-app helper, not a phone/SMS service or a replacement email account, and does not create one chat per company.
+6. Detail view contains application facts, messages, activity and supported actions without overwhelming the board.
+7. Add/edit, move, archive, restore, search, filter, detail, link/unlink and draft flows have default, loading, empty and error states.
+8. Unimplemented integrations and extra product concepts are not shown as working V1 features.
+9. No Chrome extension, SMS identity, auto-apply or automatic sending is implied anywhere in the UI.
+10. Board, Inbox, Companies and Contacts remain usable with hundreds or thousands of records through search, filters, counts and progressive loading.
+11. Screens remain usable at 1440×900, 1024×768 and 800×600; board scrolling and List view are intentional at narrow widths.
+12. Actual screenshots, lint, typecheck, format, tests and production build results are recorded in `docs/validation.md` after implementation.

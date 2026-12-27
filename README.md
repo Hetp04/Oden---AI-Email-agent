@@ -36,6 +36,13 @@ does not use a Chrome extension, iMessage, a new phone number or automatic job
 applications. See [docs/requirements.md](docs/requirements.md) and
 [docs/ui-design-requirements.md](docs/ui-design-requirements.md) for the complete target.
 
+The target UI combines the five-column board with an iMessage-style Inbox for real
+Gmail/Outlook email, searchable Companies and Contacts directories, local Calendar
+dates and an Ask Loop assistant. The Inbox is a presentation layer over provider
+email: replies use real email recipients, subjects and formatting, and sending always
+requires explicit approval. Search, filters and progressive loading support hundreds
+or thousands of applications without rendering them all at once.
+
 The current codebase still contains the previous Loop action-inbox implementation and
 its Gmail/demo workflows. It is a foundation for the V1 migration, not proof that the
 new Loop Jobs feature set is complete. Demo and live data remain separate encrypted
