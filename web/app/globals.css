@@ -32,6 +32,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .job-card:hover{border-color:#cfd2cd;box-shadow:0 4px 12px #1c231c0c}
 .card-content{position:relative;gap:9px;padding:14px 14px 12px}
 .company-mark{width:32px;height:32px;border-radius:9px;font-size:14px;color:#313632}
+.company-mark{position:relative;overflow:hidden}
+.company-mark>span{position:relative;z-index:0}
+.company-mark img{position:absolute;z-index:1;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);object-fit:contain;border-radius:5px;background:#fff}
 .logo-tone-0{background:#e8eef8;color:#3867a1}.logo-tone-1{background:#ece8fb;color:#6752a5}.logo-tone-2{background:#f8e8e8;color:#a24747}.logo-tone-3{background:#f8f0df;color:#946c25}.logo-tone-4{background:#e4f0e8;color:#3f8054}
 .card-heading{padding-right:42px}
 .company-name{margin-bottom:5px;color:#59605a;font-size:12px;font-weight:650}
