@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownUp, Bookmark, BriefcaseBusiness, Check, ChevronDown, Columns3, EyeOff, Heart, LayoutList, Mail, MapPin, MoreHorizontal, Plus, Search, Send } from 'lucide-react'
+import { ArrowDownUp, Bookmark, BriefcaseBusiness, Building2, Check, ChevronDown, Columns3, EyeOff, Heart, LayoutList, Mail, MapPin, MoreHorizontal, Plus, Search, Send } from 'lucide-react'
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { applicationSchema, attention, moveApplication, newApplication, stages, type Application, type Stage } from '../lib/applications'
 import { demoApplications } from './demo-applications'
@@ -27,12 +27,12 @@ function logoTone(company: string) {
   return `logo-tone-${first % 5}`
 }
 
-const companyLogoUrls: Record<string, string> = {
-  'Thomson Reuters': 'https://logo.clearbit.com/thomsonreuters.com',
-  Stripe: 'https://logo.clearbit.com/stripe.com',
-  TikTok: 'https://logo.clearbit.com/tiktok.com',
-  'Rio Tinto': 'https://logo.clearbit.com/riotinto.com',
-  Shell: 'https://logo.clearbit.com/shell.com',
+const companyLogoGlyphs: Record<string, string> = {
+  'Thomson Reuters': 'TR',
+  Stripe: 'S',
+  TikTok: '♪',
+  'Rio Tinto': 'R',
+  Shell: 'S',
 }
 
 type BoardColumn = (typeof boardColumns)[number]
@@ -43,10 +43,10 @@ function stageFor(column: BoardColumn): Stage | undefined {
 
 function JobCard({ application }: { application: Application }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: application.id })
-  const logoUrl = companyLogoUrls[application.company]
+  const logoGlyph = companyLogoGlyphs[application.company]
   return <article ref={setNodeRef} className={`job-card ${isDragging ? 'dragging' : ''}`} style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}>
     <div className="card-content" {...attributes} {...listeners}>
-      <span className={`company-mark ${logoTone(application.company)}`} aria-hidden="true"><span>{application.company.slice(0, 1).toUpperCase()}</span>{logoUrl && <img src={logoUrl} alt="" onError={(event) => event.currentTarget.remove()} />}</span>
+      <span className={`company-mark ${logoTone(application.company)}`} aria-hidden="true">{logoGlyph ?? <Building2 size={16} />}</span>
       <div className="card-heading"><p className="company-name">{application.company}</p><h3>{application.role}</h3></div>
       <div className="card-actions" aria-hidden="true"><Heart size={16} /><MoreHorizontal size={17} /></div>
       <p className="card-location"><MapPin size={12} /> {application.location || 'Location not specified'} <span aria-hidden="true">·</span> Added {addedDate(application)}</p>
