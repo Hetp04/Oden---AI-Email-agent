@@ -16,8 +16,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .page-header{margin-bottom:18px}
 .page-header h1{font-size:25px}
 .jobs-board{grid-template-columns:repeat(6,minmax(300px,1fr));min-width:calc(6 * 300px + 5 * 14px);gap:14px;padding:0 0 18px}
-.job-column{min-height:calc(100vh - 220px);padding:0;border:1px solid #e7e7e3;border-radius:13px;background:#fbfbfa;overflow:hidden}
-.job-column.drop-target{border-color:#9db4d4;background:#f5f8fc}
+.job-column{min-height:calc(100vh - 220px);padding:0;border:1px solid #e7e7e3;border-radius:13px;background:#fbfbfa;overflow:hidden;transition:none}
 .column-header{height:46px;margin:0;padding:0 14px;border-bottom:1px solid #eeeeeb;gap:8px;background:#fff}
 .column-header h2{font-size:13px;font-weight:650;letter-spacing:-.15px}
 .column-header>svg:first-child{color:#555c57}
@@ -28,10 +27,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .column-empty-card svg{color:#666e68}
 .column-empty-card strong{font-size:14px;font-weight:650}
 .column-empty-card span{max-width:190px;color:#686e69;font-size:12px;line-height:1.45}
-.job-card{border-color:#e3e4e1;border-radius:15px;box-shadow:0 1px 2px #1c231c08}
-.job-card:hover{border-color:#cfd2cd;box-shadow:0 4px 12px #1c231c0c}
+.job-card{border-color:#e3e4e1;border-radius:15px;box-shadow:none;transition:none}
+.job-card:hover{border-color:#e3e4e1;box-shadow:none}
 .card-content{position:relative;gap:9px;padding:14px 14px 12px}
 .company-mark{width:32px;height:32px;border-radius:9px;font-size:14px;color:#313632}
+.company-mark img{width:21px;height:21px;object-fit:contain}
 .logo-tone-0{background:#e8eef8;color:#3867a1}.logo-tone-1{background:#ece8fb;color:#6752a5}.logo-tone-2{background:#f8e8e8;color:#a24747}.logo-tone-3{background:#f8f0df;color:#946c25}.logo-tone-4{background:#e4f0e8;color:#3f8054}
 .card-heading{padding-right:42px}
 .company-name{margin-bottom:5px;color:#59605a;font-size:12px;font-weight:650}
