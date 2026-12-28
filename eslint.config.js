@@ -6,10 +6,12 @@ export default tseslint.config(
   {
     ignores: [
       'out/**',
+      'web/.next/**',
       'dist/**',
       'node_modules/**',
       'test-results/**',
       'playwright-report/**',
+      'web/next-env.d.ts',
     ],
   },
   js.configs.recommended,

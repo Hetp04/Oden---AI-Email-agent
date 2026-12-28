@@ -1,5 +1,7 @@
 node_modules/
 out/
+web/.next/
+web/tsconfig.tsbuildinfo
 dist/
 coverage/
 test-results/
