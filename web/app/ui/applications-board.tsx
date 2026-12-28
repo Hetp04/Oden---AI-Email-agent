@@ -33,21 +33,11 @@ function Column({ stage, applications, onMove, onAdd }: { stage: Stage; applicat
 }
 
 export function ApplicationsBoard() {
-  const [applications, setApplications] = useState<Application[]>(() => {
-    try {
-      const saved = window.localStorage.getItem(storageKey)
-      if (saved) {
-        const value: unknown = JSON.parse(saved)
-        if (Array.isArray(value)) {
-          const parsed = value.map((item) => applicationSchema.safeParse(item))
-          if (parsed.every((item) => item.success)) return parsed.map((item) => item.data)
-        }
-      }
-    } catch {
-      return demoApplications
-    }
-    return demoApplications
-  })
+  // Keep the first render identical on the server and client. Browser storage
+  // is loaded after hydration so a previous local board cannot change the SSR
+  // markup before React attaches event handlers.
+  const [applications, setApplications] = useState<Application[]>(demoApplications)
+  const [storageReady, setStorageReady] = useState(false)
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'board' | 'list'>('board')
   const [filter, setFilter] = useState<'all' | 'attention' | 'archived'>('all')
@@ -56,8 +46,33 @@ export function ApplicationsBoard() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
 
   useEffect(() => {
+    let active = true
+    const timer = window.setTimeout(() => {
+      try {
+        const saved = window.localStorage.getItem(storageKey)
+        if (saved) {
+          const value: unknown = JSON.parse(saved)
+          if (Array.isArray(value)) {
+            const parsed = value.map((item) => applicationSchema.safeParse(item))
+            if (active && parsed.every((item) => item.success)) setApplications(parsed.map((item) => item.data))
+          }
+        }
+      } catch {
+        // Invalid or unavailable storage leaves the deterministic demo board intact.
+      } finally {
+        if (active) setStorageReady(true)
+      }
+    }, 0)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!storageReady) return
     window.localStorage.setItem(storageKey, JSON.stringify(applications))
-  }, [applications])
+  }, [applications, storageReady])
 
   const filtered = useMemo(() => applications.filter((app) => app.archived === (filter === 'archived') && (stageFilter === 'all' || app.stage === stageFilter) && (filter !== 'attention' || !!attention(app)) && `${app.company} ${app.role} ${app.recruiter} ${app.email} ${app.location} ${app.notes} ${app.nextAction}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => (a.followUpAt ?? '9999').localeCompare(b.followUpAt ?? '9999') || b.updatedAt.localeCompare(a.updatedAt)), [applications, filter, query, stageFilter])
 
