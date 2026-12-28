@@ -43,42 +43,6 @@ export const applicationSchema = z.strictObject({
 })
 export type Application = z.infer<typeof applicationSchema>
 export type Stage = Application['stage']
-export const historySchema = z.object({
-  id: z.string(),
-  applicationId: z.string(),
-  text: z.string(),
-  at: z.iso.datetime(),
-})
-export const chatSchema = z.object({
-  id: z.string(),
-  role: z.enum(['user', 'assistant']),
-  text: z.string(),
-  at: z.iso.datetime(),
-  applicationIds: z.array(z.string()),
-})
-export const jobsSnapshotSchema = z.object({
-  applications: z.array(applicationSchema),
-  history: z.array(historySchema),
-  chat: z.array(chatSchema),
-  drafts: z.record(z.string(), z.string()),
-  initialized: z.boolean(),
-  canUndo: z.boolean(),
-  ai: z.object({
-    enabled: z.boolean(),
-    configured: z.boolean(),
-    model: z.string(),
-  }),
-})
-export type JobsSnapshot = z.infer<typeof jobsSnapshotSchema>
-export const aiConfigSchema = z.object({
-  enabled: z.boolean(),
-  model: z.string().min(1).max(120),
-  key: z.string().max(500).optional(),
-})
-export const askSchema = z.object({
-  prompt: text(4000).min(1),
-  applicationId: z.string().nullable(),
-})
 export function newApplication(stage: Stage = 'Saved'): Application {
   const now = new Date().toISOString()
   return {

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowDownUp, ArrowUpRight, BriefcaseBusiness, ChevronDown, Columns3, LayoutList, Plus, Search } from 'lucide-react'
 import { DndContext, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { attention, moveApplication, newApplication, stages, type Application, type Stage } from '../lib/applications'
+import { applicationSchema, attention, moveApplication, newApplication, stages, type Application, type Stage } from '../lib/applications'
 import { demoApplications } from './demo-applications'
 
 const storageKey = 'loop.jobs.applications.v1'
@@ -33,8 +33,21 @@ function Column({ stage, applications, onMove, onAdd }: { stage: Stage; applicat
 }
 
 export function ApplicationsBoard() {
-  const [applications, setApplications] = useState<Application[]>(demoApplications)
-  const [ready, setReady] = useState(false)
+  const [applications, setApplications] = useState<Application[]>(() => {
+    try {
+      const saved = window.localStorage.getItem(storageKey)
+      if (saved) {
+        const value: unknown = JSON.parse(saved)
+        if (Array.isArray(value)) {
+          const parsed = value.map((item) => applicationSchema.safeParse(item))
+          if (parsed.every((item) => item.success)) return parsed.map((item) => item.data)
+        }
+      }
+    } catch {
+      return demoApplications
+    }
+    return demoApplications
+  })
   const [query, setQuery] = useState('')
   const [view, setView] = useState<'board' | 'list'>('board')
   const [filter, setFilter] = useState<'all' | 'attention' | 'archived'>('all')
@@ -43,21 +56,8 @@ export function ApplicationsBoard() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }))
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(storageKey)
-      if (saved) {
-        const value: unknown = JSON.parse(saved)
-        if (Array.isArray(value)) setApplications(value as Application[])
-      }
-    } catch {
-      setNotice('Saved board data could not be read. The sample board is shown.')
-    }
-    setReady(true)
-  }, [])
-
-  useEffect(() => {
-    if (ready) window.localStorage.setItem(storageKey, JSON.stringify(applications))
-  }, [applications, ready])
+    window.localStorage.setItem(storageKey, JSON.stringify(applications))
+  }, [applications])
 
   const filtered = useMemo(() => applications.filter((app) => app.archived === (filter === 'archived') && (stageFilter === 'all' || app.stage === stageFilter) && (filter !== 'attention' || !!attention(app)) && `${app.company} ${app.role} ${app.recruiter} ${app.email} ${app.location} ${app.notes} ${app.nextAction}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => (a.followUpAt ?? '9999').localeCompare(b.followUpAt ?? '9999') || b.updatedAt.localeCompare(a.updatedAt)), [applications, filter, query, stageFilter])
 
